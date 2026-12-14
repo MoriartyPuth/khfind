@@ -233,12 +233,12 @@
               <div class="drop" id="drop">
                 <p><b>Drop files here</b>, or choose them. They are read in this browser and never uploaded.</p>
                 <label class="btn" for="file" style="cursor: pointer">Choose files</label>
-                <input id="file" type="file" multiple hidden accept=".docx,.pptx,.xlsx,.odt,.odp,.ods,.epub,.html,.htm,.xhtml,.txt,.md,.csv,.json,.srt,.vtt,.eml,.rtf,.png,.jpg,.jpeg,.webp,.bmp,.gif" />
+                <input id="file" type="file" multiple hidden accept=".pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.epub,.html,.htm,.xhtml,.txt,.md,.csv,.json,.srt,.vtt,.eml,.rtf,.png,.jpg,.jpeg,.webp,.bmp,.gif" />
               </div>
-              <p class="formats">Word, PowerPoint, Excel, OpenDocument, EPUB, web pages, text, subtitles, email and RTF. Photos and screenshots are read with OCR. PDFs aren't supported, because their Khmer text is usually damaged. No Khmer file to hand? Try our sample <a href="../tests/fixtures/sample-khmer.docx" download>Word file</a>.</p>
+              <p class="formats">PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, web pages, text, subtitles, email and RTF. PDFs (scanned or not), photos and screenshots are read with OCR, page by page. No Khmer file to hand? Try our sample <a href="../tests/fixtures/sample-khmer.docx" download>Word file</a>.</p>
             </div>
             <div class="pane" id="pane-link" role="tabpanel" aria-labelledby="mode-link" hidden>
-              <label for="url" class="hint" style="margin: 0; display: block">Article or web page link</label>
+              <label for="url" class="hint" style="margin: 0; display: block">Article, web page or PDF link</label>
               <div class="row2">
                 <input class="field" id="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" />
                 <button class="btn" id="url-go" type="button">Import</button>
@@ -329,6 +329,7 @@ for (const hit of hits) {
           zip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
           readability: 'https://cdn.jsdelivr.net/npm/@mozilla/readability@0.5.0/Readability.js',
           tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',
+          pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/',
         };
 
         const $ = (id) => document.getElementById(id);
@@ -713,8 +714,9 @@ for (const hit of hits) {
         /* ---------- OCR ---------- */
         // OCR settings, chosen by testing a scanned Khmer government list (table, stamps,
         // signatures): automatic page layout keeps table rows that "single block" mode
-        // drops, and reading with the Khmer model alone stops it from turning Khmer next to
-        // table lines into Latin letters (97% of characters right vs 90% with Khmer+English).
+        // drops, reading with the Khmer model alone stops it from turning Khmer next to
+        // table lines into Latin letters (97% of characters right vs 90% with Khmer+English),
+        // and drawn PDF pages must say their resolution (see recognise).
         const OCR_AUTO_LAYOUT = { tessedit_pageseg_mode: '3' };
         const ocrWorkers = {};
         async function getOcr(langs) {
@@ -729,24 +731,70 @@ for (const hit of hits) {
           })();
           return ocrWorkers[key];
         }
-        async function ocrImage(blob, name) {
-          progress(`Reading ${name} with OCR…`);
-          let { data } = await (await getOcr(['khm'])).recognize(blob);
+        /**
+         * Khmer-first OCR of one image (a file, blob or canvas). Pass `dpi` for images that
+         * don't carry their resolution (a drawn PDF page): without it Tesseract guesses,
+         * and its layout analysis drops table rows.
+         */
+        async function recognise(image, name, dpi = 0) {
+          const read = async (langs) => {
+            const worker = await getOcr(langs);
+            await worker.setParameters({ user_defined_dpi: String(dpi) });
+            return (await worker.recognize(image)).data;
+          };
+          let data = await read(['khm']);
           // Not clearly Khmer (an English or mixed screenshot): read it again with English
           // too and keep whichever reading Tesseract is more confident about.
           if (khmerRatio(data.text ?? '') < 0.6) {
             progress(`Reading ${name} again with English…`);
-            const mixed = (await (await getOcr(['khm', 'eng'])).recognize(blob)).data;
+            const mixed = await read(['khm', 'eng']);
             if ((mixed.confidence ?? 0) > (data.confidence ?? 0)) data = mixed;
           }
-          return { pages: [data.text ?? ''], kind: 'image', ocr: true };
+          return data.text ?? '';
+        }
+        async function ocrImage(blob, name) {
+          progress(`Reading ${name} with OCR…`);
+          return { pages: [await recognise(blob, name)], kind: 'image', ocr: true };
+        }
+
+        /*
+         * PDFs: the text stored inside Khmer PDFs is usually damaged (missing or reordered
+         * vowel signs, legacy fonts), and scanned PDFs have none. So every page is drawn
+         * as an image and read with OCR instead, which works the same for both.
+         */
+        const PDF_DPI = 300; // as sharp as a good scan; about 1.3 s per page
+        async function readPdf(buf, name) {
+          progress(`Opening ${name}…`);
+          const pdfjs = await import(`${CDN.pdf}pdf.min.mjs`);
+          pdfjs.GlobalWorkerOptions.workerSrc = `${CDN.pdf}pdf.worker.min.mjs`;
+          const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+          const pages = [];
+          const started = performance.now();
+          for (let n = 1; n <= pdf.numPages; n++) {
+            const done = n - 1;
+            const left = done ? Math.round(((performance.now() - started) / done) * (pdf.numPages - done) / 1000) : null;
+            progress(`Reading ${name} with OCR: page ${n} of ${pdf.numPages}${left ? `, about ${left} s left` : ''}`);
+            const page = await pdf.getPage(n);
+            const viewport = page.getViewport({ scale: PDF_DPI / 72 });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(viewport.width);
+            canvas.height = Math.round(viewport.height);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            pages.push(await recognise(canvas, name, PDF_DPI));
+            canvas.width = canvas.height = 0; // free the page image
+            page.cleanup();
+          }
+          await pdf.destroy();
+          return { pages, kind: 'pdf', unit: 'Page', ocr: true };
         }
         /* ---------- Adding files, links and text ---------- */
         const IMAGE = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'];
-        const PDF_MESSAGE = "PDFs aren't supported: most Khmer PDFs store damaged text that can't be searched reliably. Open the Word version instead, or take screenshots of the pages and add them as images (they're read with OCR).";
         async function readFile(file) {
           const ext = file.name.toLowerCase().split('.').pop();
-          if (ext === 'pdf') throw new Error(PDF_MESSAGE);
+          if (ext === 'pdf') return readPdf(await file.arrayBuffer(), file.name);
           if (ext === 'docx') return readDocx(await file.arrayBuffer());
           if (ext === 'pptx') return readPptx(await file.arrayBuffer());
           if (ext === 'xlsx') return readXlsx(await file.arrayBuffer());
@@ -780,7 +828,6 @@ for (const hit of hits) {
         async function importUrl(raw) {
           let url;
           try { url = new URL(raw.trim().match(/^https?:\/\//i) ? raw.trim() : `https://${raw.trim()}`); } catch { progress('That does not look like a web address.', true); return; }
-          if (/\.pdf$/i.test(url.pathname)) { progress(PDF_MESSAGE, true); return; }
           const btn = $('url-go');
           btn.disabled = true;
           try {
@@ -797,8 +844,8 @@ for (const hit of hits) {
             const finalUrl = res.headers.get('X-Final-Url') || url.href;
             const buf = await res.arrayBuffer();
             let read;
-            if (type.includes('pdf') || /\.pdf($|\?)/i.test(finalUrl)) throw new Error(PDF_MESSAGE);
-            {
+            if (type.includes('pdf') || /\.pdf($|\?)/i.test(finalUrl)) read = await readPdf(buf, url.hostname);
+            else {
               const charset = /charset=([\w-]+)/.exec(type)?.[1] ?? 'utf-8';
               let text;
               try { text = new TextDecoder(charset).decode(buf); } catch { text = new TextDecoder().decode(buf); }

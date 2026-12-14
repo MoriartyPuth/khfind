@@ -148,7 +148,7 @@ hits[0].document.name; // 'report.pdf'
 hits[0].page;          // 0-based page in that document
 ```
 
-The demo does exactly this in the browser. It reads Word, PowerPoint, Excel, OpenDocument, EPUB, HTML, email, subtitles and RTF, and uses OCR (Tesseract) for photos and screenshots. It deliberately leaves out PDF: most Khmer PDFs carry damaged text (see the note above), so results would be unreliable. Files never leave the browser.
+The demo does exactly this in the browser. It reads Word, PowerPoint, Excel, OpenDocument, EPUB, HTML, email, subtitles and RTF, and uses OCR (Tesseract, Khmer first) for photos, screenshots and PDFs. PDF pages are drawn as images and read with OCR rather than trusting the PDF's own text, which for Khmer is usually damaged (see the note above); this also makes scanned PDFs searchable. Files never leave the browser.
 
 ### Known spellings
 
