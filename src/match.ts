@@ -8,9 +8,11 @@ import {
   computeCharMask,
   popcount32,
   prepareQuery,
-  soundDistanceRatio,
+  soundDistanceTokens,
+  soundTokens,
   type PreparedQuery,
 } from './scoring.js';
+import { knownSpellingsFor, type KhmerKnownSpellings } from './spellings.js';
 import { normalizeWithMap } from './textmap.js';
 
 /** A span of the original text: `text.slice(start, end)`. */
@@ -42,7 +44,29 @@ export interface FindMatchesOptions {
   threshold?: number;
   /** Maximum matches to return. Default: no limit. */
   limit?: number;
+  /**
+   * Your own romanised -> Khmer spellings, added to the built-in table
+   * (`KHMER_KNOWN_SPELLINGS`), e.g. `{ 'Lucky Mall': 'លឃីម៉ល' }`. When the query is one of
+   * them, the Khmer spelling is searched for too and ranked first. Pass `false` to turn
+   * known spellings off entirely.
+   */
+  knownSpellings?: KhmerKnownSpellings | false;
+  /** Use the built-in table of common names and words. Default: `true`. */
+  builtInSpellings?: boolean;
 }
+
+/** Options that reach the search itself (shared by findMatches, searchDocument and list ranges). */
+export interface SpellingOptions {
+  knownSpellings?: KhmerKnownSpellings | false;
+  builtInSpellings?: boolean;
+}
+
+/**
+ * When the query has a known Khmer spelling and that spelling is in the text, other
+ * Khmer words that merely sound like the query are pushed down by this much (most drop
+ * out; exact homophones such as ខិត for "khet" stay, ranked below ខេត្ត).
+ */
+const SOUND_ALIKE_PENALTY = 0.1;
 
 /** A sound unit of the text: one Khmer syllable or one Latin word, with its place in the cleaned text. */
 interface Unit {
@@ -159,6 +183,7 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
   // Doubled letters count once on both sides (ស្ស reads "ss", but people write "s").
   const single = (s: string): string => s.replace(/([a-z])\1+/g, '$1');
   const qPh = single(q.joinedPhonetic);
+  const qTokens = soundTokens(qPh);
 
   // Exact spelling of the query anywhere (also catches partial Latin words).
   if (q.norm.length >= 2) {
@@ -193,7 +218,7 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
     else {
       // Judge the whole sound, vowels included. Sharing every consonant is only a
       // small bonus: សម្រាប់ (samrap) and សៀមរាប (siemreap) share s-m-r-p but differ.
-      score = soundDistanceRatio(qPh, ph);
+      score = soundDistanceTokens(qTokens, ph, limit);
     }
     score += splits * SPLIT_PENALTY;
     if (score > limit) return;
@@ -272,13 +297,56 @@ function toOriginal(original: string, map: number[], c: Candidate): KhmerTextMat
   return { start, end, score: Math.round(c.score * 10000) / 10000, text: original.slice(start, end) };
 }
 
-function findInPrepared(original: string, query: string, threshold: number): KhmerTextMatch[] {
-  if (!original || !query.trim()) return [];
+interface PreparedText {
+  norm: string;
+  map: number[];
+  units: Unit[];
+}
+
+/**
+ * Cleaning a text and splitting it into syllables doesn't depend on the query, so the
+ * last few texts are kept: searching the same documents again (as someone types) skips it.
+ */
+const PREPARED_CACHE_SIZE = 64;
+const preparedTexts = new Map<string, PreparedText>();
+function prepareText(original: string): PreparedText {
+  const hit = preparedTexts.get(original);
+  if (hit) {
+    preparedTexts.delete(original);
+    preparedTexts.set(original, hit);
+    return hit;
+  }
   const { text: norm, map } = normalizeWithMap(original);
+  const prepared = { norm, map, units: buildUnits(norm) };
+  preparedTexts.set(original, prepared);
+  if (preparedTexts.size > PREPARED_CACHE_SIZE) preparedTexts.delete(preparedTexts.keys().next().value!);
+  return prepared;
+}
+
+function findInPrepared(original: string, query: string, threshold: number, spelling: SpellingOptions = {}): KhmerTextMatch[] {
+  if (!original || !query.trim()) return [];
   const q = prepareQuery(query, threshold);
   if (!q) return [];
-  const units = buildUnits(norm);
-  return pickBest(collectCandidates(norm, units, q, threshold)).map((c) => toOriginal(original, map, c));
+  const { norm, map, units } = prepareText(original);
+  let candidates = collectCandidates(norm, units, q, threshold);
+
+  const forms = knownSpellingsFor(query, spelling.knownSpellings, spelling.builtInSpellings ?? true);
+  if (forms.length) {
+    const known: Candidate[] = [];
+    for (const form of forms) {
+      const qf = prepareQuery(form, threshold);
+      if (qf) known.push(...collectCandidates(norm, units, qf, threshold));
+    }
+    if (known.length) {
+      // The intended spelling ranks first; Khmer look-alikes move down or drop out.
+      for (const c of known) c.score /= 2;
+      candidates = candidates
+        .map((c) => (/[\u1780-\u17FF]/.test(norm.slice(c.start, c.end)) ? { ...c, score: c.score + SOUND_ALIKE_PENALTY } : c))
+        .filter((c) => c.score <= threshold);
+      candidates.push(...known);
+    }
+  }
+  return pickBest(candidates).map((c) => toOriginal(original, map, c));
 }
 
 /**
@@ -291,7 +359,7 @@ function findInPrepared(original: string, query: string, threshold: number): Khm
  * // [{ start: 10, end: 17, score: 0.04, text: 'ភ្នំពេញ' }]
  */
 export function findMatches(text: string, query: string, options: FindMatchesOptions = {}): KhmerTextMatch[] {
-  const found = findInPrepared(text, query, options.threshold ?? DEFAULT_TEXT_THRESHOLD);
+  const found = findInPrepared(text, query, options.threshold ?? DEFAULT_TEXT_THRESHOLD, options);
   return options.limit !== undefined && options.limit >= 0 ? found.slice(0, options.limit) : found;
 }
 
@@ -308,15 +376,15 @@ function nearBest(found: KhmerTextMatch[]): KhmerTextMatch[] {
  * almost exactly, otherwise the best place for each word.
  * @internal
  */
-export function matchRanges(text: string, query: string, threshold: number): KhmerTextRange[] {
+export function matchRanges(text: string, query: string, threshold: number, spelling: SpellingOptions = {}): KhmerTextRange[] {
   const words = query.trim().split(/\s+/).filter(Boolean);
-  const whole = nearBest(findInPrepared(text, query, threshold));
+  const whole = nearBest(findInPrepared(text, query, threshold, spelling));
   const wholeIsTight = whole.some((m) => m.score <= 0.06);
   if (words.length < 2 || wholeIsTight) return whole.map(({ start, end }) => ({ start, end }));
 
   const ranges: KhmerTextRange[] = [];
   for (const w of words) {
-    const best = findInPrepared(text, w, threshold + 0.1).sort((a, b) => a.score - b.score)[0];
+    const best = findInPrepared(text, w, threshold + 0.1, spelling).sort((a, b) => a.score - b.score)[0];
     if (best && !ranges.some((r) => best.start < r.end && r.start < best.end)) {
       ranges.push({ start: best.start, end: best.end });
     }

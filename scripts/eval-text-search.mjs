@@ -39,6 +39,11 @@ const CASES = [
   ['krong', ['ក្រុង']], ['srok', ['ស្រុក']], ['khet', ['ខេត្ត']], ['phsar', ['ផ្សារ']], ['wat phnom', ['វត្តភ្នំ']],
   ['makara', ['មករា']], ['tola', ['តុលា']], ['kasekam', ['កសិកម្ម']], ['tesachor', ['ទេសចរ', 'ទេសចរណ៍']],
   ['mondolkiri', ['មណ្ឌលគិរី']], ['kandal', ['កណ្ដាល', 'កណ្តាល']], ['jayavarman', ['ជ័យវរ្ម័ន', 'ជយវរ្ម័ន', 'jayavarman']],
+  // Not in the built-in known-spellings table: these measure sound matching on its own.
+  ['pnom pen', ['ភ្នំពេញ', 'phnompenh']], ['seam reap', ['សៀមរាប', 'siemreap']], ['tonlay sab', ['ទន្លេសាប']],
+  ['kompot', ['កំពត', 'kampot']], ['batdambong', ['បាត់ដំបង']], ['sompeah', ['សំពះ']], ['tesechor', ['ទេសចរ', 'ទេសចរណ៍']],
+  ['kasekor', ['កសិករ']], ['rothaphibal', ['រដ្ឋាភិបាល']], ['sakal vityealai', ['សាកលវិទ្យាល័យ']], ['vityealai', ['វិទ្យាល័យ']],
+  ['prates', ['ប្រទេស']], ['ankor', ['អង្គរ', 'angkor']], ['chhnam', ['ឆ្នាំ']],
   ['ភ្នំពេញ', ['ភ្នំពេញ']], ['ទេសចរណ៍', ['ទេសចរណ៍']], ['ភ្នំ', ['ភ្នំ']], ['ខេត្ត', ['ខេត្ត']], ['សៀមរាប', ['សៀមរាប']],
 ];
 const corpus = docs.map((d) => norm(d.pages));
@@ -48,9 +53,11 @@ const arg = process.argv.slice(2).find((a) => !a.startsWith('-'));
 const threshold = arg ? Number(arg) : m.DEFAULT_TEXT_THRESHOLD ?? 0.16;
 let right = 0, wrong = 0, want = 0, ms = 0;
 const verbose = process.argv.includes('-v');
+// --no-spellings: sound matching only, without the built-in known-spellings table.
+const spellingOptions = process.argv.includes('--no-spellings') ? { knownSpellings: false } : {};
 for (const [q, ok] of CASES) {
   const t0 = performance.now();
-  const hits = m.searchDocuments(docs, q, { threshold, limitPerDocument: 5000, limit: -1 });
+  const hits = m.searchDocuments(docs, q, { threshold, limitPerDocument: 5000, limit: -1, ...spellingOptions });
   ms += performance.now() - t0;
   const good = hits.filter((h) => isRight(h.text, ok));
   const bad = hits.filter((h) => !isRight(h.text, ok));
@@ -61,4 +68,4 @@ for (const [q, ok] of CASES) {
     console.log(`${q.padEnd(12)} found ${good.length}/${expected}  wrong ${bad.length}${bad.length ? '  e.g. ' + sample : ''}`);
   }
 }
-console.log(`\nthreshold ${threshold}: found ${right}/${want} (${(100 * right / want).toFixed(1)}%), wrong matches ${wrong}, precision ${(100 * right / (right + wrong)).toFixed(1)}%, ${(ms / CASES.length).toFixed(0)} ms per search over ${corpus.reduce((n, t) => n + t.length, 0).toLocaleString()} chars`);
+console.log(`\n${spellingOptions.knownSpellings === false ? 'sound only' : 'with known spellings'}, threshold ${threshold}: found ${right}/${want} (${(100 * right / want).toFixed(1)}%), wrong matches ${wrong}, precision ${(100 * right / (right + wrong)).toFixed(1)}%, ${(ms / CASES.length).toFixed(0)} ms per search over ${corpus.reduce((n, t) => n + t.length, 0).toLocaleString()} chars`);

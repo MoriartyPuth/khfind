@@ -45,6 +45,7 @@ export {
   findMatches,
   highlight,
   type FindMatchesOptions,
+  type SpellingOptions,
   type HighlightOptions,
   type KhmerTextMatch,
   type KhmerTextRange,
@@ -60,5 +61,7 @@ export {
   type KhmerMultiDocumentHit,
   type KhmerSearchableDocument,
 } from './document.js';
+
+export { KHMER_KNOWN_SPELLINGS, knownSpellingsFor, type KhmerKnownSpellings } from './spellings.js';
 
 export { KhmerPipeline, type TextTransform } from './pipeline.js';

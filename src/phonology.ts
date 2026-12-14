@@ -487,11 +487,15 @@ export function parseKhmerSyllables(khmerRun: string): KhmerSyllable[] {
         const nextHasBantoc = nextScan.attachments.includes(BANTOC);
         const nextIsRobat = nextScan.attachments.includes(ROBAT);
 
+        // A subscript ្យ or ្វ under a final consonant is usually silent (ពាក្យ, សត្វ). Other
+        // subscripts such as ្រ and ្ល start a new syllable (ជា|ប្រ|ទេស, not ជាប្រ|ទេស).
+        const firstSub = nextScan.subscripts[0];
         const isGeminateOrSilentSubscript =
           nextHasSubscript &&
-          (nextScan.baseCode === nextScan.subscripts[0] ||
+          (nextScan.baseCode === firstSub ||
             nextScan.nextIndex === len ||
-            (CONSONANTS.get(nextScan.subscripts[0]!)?.sonorant ?? false));
+            firstSub === 0x1799 ||
+            firstSub === 0x179c);
 
         // Next consonant is a coda if:
         // 1. It can act as a coda and has no vowel/shifter, AND

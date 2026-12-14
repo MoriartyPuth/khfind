@@ -318,7 +318,7 @@ for (const hit of hits) {
 
     <script type="module">
       import {
-        checkExtractedKhmer, formatRiel, highlight, khmerRatio, normalizeKhmer, normalizeKhmerWithReport, numberToWords,
+        checkExtractedKhmer, formatRiel, highlight, khmerRatio, knownSpellingsFor, normalizeKhmer, normalizeKhmerWithReport, numberToWords,
         parseKhmerSyllables, searchDocuments, splitClusters, toArabicDigits, toPhonetic, toSkeleton,
       } from '../dist/index.js';
 
@@ -462,9 +462,11 @@ for (const hit of hits) {
           }
           const ms = performance.now() - t0;
           const inDocs = new Set(hits.map((h) => h.document.id)).size;
-          $('count').innerHTML = hits.length
+          const forms = knownSpellingsFor(query);
+          const also = forms.length ? `. Also searching for ${forms.map((f) => `<b>${esc(f)}</b>`).join(', ')}` : '';
+          $('count').innerHTML = (hits.length
             ? `<b>${hits.length}</b> ${hits.length === 1 ? 'place' : 'places'} in <b>${inDocs}</b> of ${docs.length} ${docs.length === 1 ? 'document' : 'documents'}`
-            : 'No places found';
+            : 'No places found') + also;
           $('time').textContent = `${ms.toFixed(1)} ms`;
           let html = '';
           let lastDoc = null;

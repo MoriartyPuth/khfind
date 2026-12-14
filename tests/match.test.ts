@@ -185,3 +185,30 @@ describe('sound-alike words are not matched', () => {
   });
 });
 
+describe('known spellings', () => {
+  const texts = (t: string, q: string, o = {}) => findMatches(t, q, o).map((m) => m.text);
+
+  it('finds names whose romanisation is far from their Khmer sound', () => {
+    expect(texts('យើងឡើងភ្នំបូកគោ។', 'bokor')).toEqual(['បូកគោ']);
+    expect(texts('ព្រះរាជាណាចក្រកម្ពុជា។', 'cambodia')).toEqual(['កម្ពុជា']);
+  });
+
+  it('ranks the intended spelling above an exact-sounding word', () => {
+    // ខិត sounds exactly like ខេត្ត ("khet"); the known spelling wins.
+    const hits = findMatches('គាត់ខិតខំធ្វើការនៅខេត្តកំពត។', 'khet');
+    const best = [...hits].sort((a, b) => a.score - b.score)[0];
+    expect(best?.text).toBe('ខេត្ត');
+  });
+
+  it('accepts your own spellings and can be switched off', () => {
+    const text = 'ខ្ញុំទៅផ្សារលឃីម៉ល។';
+    expect(texts(text, 'lucky mall', { knownSpellings: { 'lucky mall': 'លឃីម៉ល' } })).toEqual(['លឃីម៉ល']);
+    expect(texts('យើងឡើងភ្នំបូកគោ។', 'bokor', { knownSpellings: false })).toEqual([]);
+  });
+
+  it('works in list search too', () => {
+    const index = createKhmerSearch([{ km: 'ភ្នំបូកគោ' }, { km: 'បករណ៍' }], { keys: ['km'] });
+    expect(index.search('bokor')[0]?.item.km).toBe('ភ្នំបូកគោ');
+  });
+});
+

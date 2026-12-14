@@ -245,26 +245,45 @@ export function scoreStringPair(
  * and សម (sam) look close, while កែប (kaep) and "kep" look further apart than they are.
  * Here each run of vowels is one unit: ae/e, ea/a, ou/u, ei/e are the same vowel
  * written differently (cheap), neighbouring vowels are close, and the rest are far.
+ *
+ * This runs for every candidate stretch of text, so it works on numeric tokens with
+ * reused buffers and stops as soon as the distance can no longer pass.
  */
 const VOWEL_GROUP_WEIGHT = 100;
 const CONSONANT_WEIGHT = 100;
 const VOWEL_GROUP_INDEL = 50;
 
-function isVowelChar(c: string): boolean {
-  return c === 'a' || c === 'e' || c === 'i' || c === 'o' || c === 'u';
+function isVowelCode(c: number): boolean {
+  return c === 0x61 || c === 0x65 || c === 0x69 || c === 0x6f || c === 0x75;
 }
 
-function soundTokens(s: string): string[] {
-  const out: string[] = [];
+/** Vowel groups get ids from 1000 up; consonants are their char code. */
+const vowelGroupIds = new Map<string, number>();
+const vowelGroupText: string[] = [];
+function vowelGroupId(g: string): number {
+  let id = vowelGroupIds.get(g);
+  if (id === undefined) {
+    id = 1000 + vowelGroupText.length;
+    vowelGroupIds.set(g, id);
+    vowelGroupText.push(g);
+  }
+  return id;
+}
+const isVowelToken = (t: number): boolean => t >= 1000;
+
+/** Tokens of a phonetic string: consonant char codes and vowel-group ids. */
+export function soundTokens(s: string, out: number[] = []): number[] {
+  out.length = 0;
   let i = 0;
   while (i < s.length) {
-    if (isVowelChar(s[i]!)) {
+    const c = s.charCodeAt(i);
+    if (isVowelCode(c)) {
       let j = i + 1;
-      while (j < s.length && isVowelChar(s[j]!)) j++;
-      out.push(s.slice(i, j));
+      while (j < s.length && isVowelCode(s.charCodeAt(j))) j++;
+      out.push(j === i + 1 ? vowelGroupId(s[i]!) : vowelGroupId(s.slice(i, j)));
       i = j;
     } else {
-      out.push(s[i]!);
+      out.push(c);
       i++;
     }
   }
@@ -272,57 +291,101 @@ function soundTokens(s: string): string[] {
 }
 
 const CLOSE_SINGLE_VOWELS = new Set(['ao', 'ae', 'ei', 'ou']);
-
-function vowelGroupCost(a: string, b: string): number {
-  if (a === b) return 0;
-  // One spelling of the vowel contains the other, or they share a letter at the same end:
-  // ae/e, ea/a, ou/u, ei/e, uo/o, oe/o.
-  if (a.includes(b) || b.includes(a) || a[0] === b[0] || a[a.length - 1] === b[b.length - 1]) return 25;
-  const pair = [a[0]!, b[0]!].sort().join('');
-  if (a.length === 1 && b.length === 1 && CLOSE_SINGLE_VOWELS.has(pair)) return 35;
-  return VOWEL_GROUP_WEIGHT;
+const DIPHTHONG_IE = new Set(['ie', 'ea', 'ia']);
+const vowelCostCache = new Map<number, number>();
+function vowelGroupCost(x: number, y: number): number {
+  if (x === y) return 0;
+  const key = x < y ? x * 4096 + y : y * 4096 + x;
+  let cost = vowelCostCache.get(key);
+  if (cost === undefined) {
+    const a = vowelGroupText[x - 1000]!;
+    const b = vowelGroupText[y - 1000]!;
+    // One spelling contains the other, or they share a letter at the same end:
+    // ae/e, ea/a, ou/u, ei/e, uo/o, oe/o.
+    if (a.includes(b) || b.includes(a) || a[0] === b[0] || a[a.length - 1] === b[b.length - 1]) cost = 25;
+    // ៀ is written ie, ea or ia (Siem/Seam/Siam Reap).
+    else if (DIPHTHONG_IE.has(a) && DIPHTHONG_IE.has(b)) cost = 25;
+    else if (a.length === 1 && b.length === 1 && CLOSE_SINGLE_VOWELS.has([a, b].sort().join(''))) cost = 35;
+    else cost = VOWEL_GROUP_WEIGHT;
+    vowelCostCache.set(key, cost);
+  }
+  return cost;
 }
 
-function tokenCost(t: string, next?: string): number {
-  if (isVowelChar(t[0]!)) return VOWEL_GROUP_INDEL;
+const H = 0x68;
+const R = 0x72;
+const G = 0x67;
+const N = 0x6e;
+function tokenCost(t: number, next: number | undefined, prev?: number): number {
+  if (isVowelToken(t)) return VOWEL_GROUP_INDEL;
+  // ng is often written n (ankor/angkor, kampon/kampong).
+  if (t === G && prev === N) return 50;
   // A dropped h (pnom/phnom) is a small difference, and so is an r that ends a syllable,
   // which romanised names often write but Khmer doesn't sound (Angkor, Bokor). An r that
   // starts a syllable (krong/kong) is a real consonant.
-  if (t === 'h') return 50;
-  if (t === 'r' && (next === undefined || !isVowelChar(next[0]!))) return 50;
+  if (t === H) return 50;
+  if (t === R && (next === undefined || !isVowelToken(next))) return 50;
   return CONSONANT_WEIGHT;
 }
 
-function tokenSubstitution(a: string, b: string): number {
+function tokenSubstitution(a: number, b: number): number {
   if (a === b) return 0;
-  const va = isVowelChar(a[0]!);
-  const vb = isVowelChar(b[0]!);
+  const va = isVowelToken(a);
+  const vb = isVowelToken(b);
   if (va && vb) return vowelGroupCost(a, b);
   if (va || vb) return CONSONANT_WEIGHT + VOWEL_GROUP_INDEL;
-  return substitutionCost(a.charCodeAt(0), b.charCodeAt(0));
+  return substitutionCost(a, b);
 }
 
+const tokenWeight = (t: number): number => (isVowelToken(t) ? VOWEL_GROUP_WEIGHT : CONSONANT_WEIGHT);
+
+let rowPrev = new Float64Array(64);
+let rowCur = new Float64Array(64);
+const scratchTokens: number[] = [];
+
 /**
- * Distance between two phonetic strings as a share of the longer one's weight, in
- * `[0, 1+]`. `0` means they sound the same.
+ * Distance between a query (as tokens from `soundTokens`) and a phonetic string, as a
+ * share of the heavier one's weight. `0` means they sound the same. Returns a value
+ * above `maxRatio` as soon as it's clear the result can't be at or below it.
  */
-export function soundDistanceRatio(a: string, b: string): number {
-  const ta = soundTokens(a);
-  const tb = soundTokens(b);
-  const weight = (ts: string[]) => ts.reduce((n, t) => n + (isVowelChar(t[0]!) ? VOWEL_GROUP_WEIGHT : CONSONANT_WEIGHT), 0);
-  const total = Math.max(weight(ta), weight(tb));
+export function soundDistanceTokens(qa: readonly number[], b: string, maxRatio = Infinity): number {
+  const tb = soundTokens(b, scratchTokens);
+  let wa = 0;
+  for (const t of qa) wa += tokenWeight(t);
+  let wb = 0;
+  for (const t of tb) wb += tokenWeight(t);
+  const total = Math.max(wa, wb);
   if (total === 0) return 0;
-  let prev = new Array<number>(tb.length + 1);
-  prev[0] = 0;
-  for (let j = 1; j <= tb.length; j++) prev[j] = prev[j - 1]! + tokenCost(tb[j - 1]!, tb[j]);
-  for (let i = 1; i <= ta.length; i++) {
-    const cur = new Array<number>(tb.length + 1);
-    const del = tokenCost(ta[i - 1]!, ta[i]);
-    cur[0] = prev[0]! + del;
-    for (let j = 1; j <= tb.length; j++) {
-      cur[j] = Math.min(prev[j]! + del, cur[j - 1]! + tokenCost(tb[j - 1]!, tb[j]), prev[j - 1]! + tokenSubstitution(ta[i - 1]!, tb[j - 1]!));
-    }
-    prev = cur;
+  const budget = maxRatio * total;
+  // Every extra token costs at least a vowel group's insertion.
+  if (Math.abs(qa.length - tb.length) * VOWEL_GROUP_INDEL * 0.5 > budget) return maxRatio + 1;
+
+  const n = tb.length;
+  if (rowPrev.length < n + 1) {
+    rowPrev = new Float64Array((n + 1) * 2);
+    rowCur = new Float64Array((n + 1) * 2);
   }
-  return prev[tb.length]! / total;
+  rowPrev[0] = 0;
+  for (let j = 1; j <= n; j++) rowPrev[j] = rowPrev[j - 1]! + tokenCost(tb[j - 1]!, tb[j], tb[j - 2]);
+  for (let i = 1; i <= qa.length; i++) {
+    const ta = qa[i - 1]!;
+    const del = tokenCost(ta, qa[i], qa[i - 2]);
+    rowCur[0] = rowPrev[0]! + del;
+    let rowMin = rowCur[0]!;
+    for (let j = 1; j <= n; j++) {
+      const v = Math.min(rowPrev[j]! + del, rowCur[j - 1]! + tokenCost(tb[j - 1]!, tb[j], tb[j - 2]), rowPrev[j - 1]! + tokenSubstitution(ta, tb[j - 1]!));
+      rowCur[j] = v;
+      if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > budget) return maxRatio + 1;
+    const tmp = rowPrev;
+    rowPrev = rowCur;
+    rowCur = tmp;
+  }
+  return rowPrev[n]! / total;
+}
+
+/** `soundDistanceTokens` for two strings. */
+export function soundDistanceRatio(a: string, b: string): number {
+  return soundDistanceTokens(soundTokens(a), b);
 }

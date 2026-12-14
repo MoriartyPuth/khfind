@@ -1,7 +1,7 @@
-import { DEFAULT_TEXT_THRESHOLD, findMatches, type KhmerTextMatch, type KhmerTextRange } from './match.js';
+import { DEFAULT_TEXT_THRESHOLD, findMatches, type KhmerTextMatch, type KhmerTextRange, type SpellingOptions } from './match.js';
 import { khmerRatio } from './normalizer.js';
 
-export interface SearchDocumentOptions {
+export interface SearchDocumentOptions extends SpellingOptions {
   /** Highest score to accept. Default: `0.16`. */
   threshold?: number;
   /** Maximum hits to return. Default: `200`. */
@@ -87,7 +87,7 @@ export function searchDocument(
   const hits: KhmerDocumentHit[] = [];
   for (let p = 0; p < list.length; p++) {
     const page = list[p] ?? '';
-    for (const m of findMatches(page, query, { threshold })) {
+    for (const m of findMatches(page, query, { threshold, knownSpellings: options.knownSpellings, builtInSpellings: options.builtInSpellings })) {
       hits.push({ ...m, page: p, passage: passageAround(page, m, maxPassageLength) });
     }
   }

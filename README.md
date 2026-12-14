@@ -6,7 +6,7 @@ Zero-runtime-dependency TypeScript library for **generalized Khmer language proc
 
 ## Features
 
-- **Phonological Khmer Fuzzy Search (`createKhmerSearch`)** — Models Khmer's 2-series register phonology (Series A vs Series O consonants, sonorant inheritance in consonant clusters, register shifters `៉` `\u17C9` and `៊` `\u17CA`, final consonant shifts `-ប/-ព/-ភ -> p`, `-ដ/-ត/-ទ -> t`, `-ស -> h`, silent `៍` `\u17CD`, and `ំ`/`ាំ`/`ះ` syllables) alongside Khmerglish Latin normalization without hardcoded word lists.
+- **Phonological Khmer Fuzzy Search (`createKhmerSearch`)** — Models Khmer's 2-series register phonology (Series A vs Series O consonants, sonorant inheritance in consonant clusters, register shifters `៉` `\u17C9` and `៊` `\u17CA`, final consonant shifts `-ប/-ព/-ភ -> p`, `-ដ/-ត/-ទ -> t`, `-ស -> h`, silent `៍` `\u17CD`, and `ំ`/`ាំ`/`ះ` syllables) alongside Khmerglish Latin normalization. Matching is by sound; a small optional table of known spellings handles exact homophones and romanised names (see *Known spellings*).
 - **Find & highlight inside text (`findMatches`, `highlight`)** — Locate every place a word *sounds* like the query in a sentence, page or whole document, with positions in the original text for highlighting. Search results carry `ranges` too.
 - **Document search (`searchDocument`, `checkExtractedKhmer`)** — Search page-by-page text from PDF, Word or text files and get the page, position and surrounding sentence of each hit. Warns when a PDF's Khmer text layer is damaged.
 - **Unicode Normalization (`normalizeKhmer`, `khmerRatio`, `isKhmer`)** — NFC normalization, zero-width character stripping, split vowel recomposition (`េ+ា -> ោ`, `េ+ី -> ើ`), and collapsed repeated `្` subscripts.
@@ -150,7 +150,20 @@ hits[0].page;          // 0-based page in that document
 
 The demo does exactly this in the browser. It reads Word, PowerPoint, Excel, OpenDocument, EPUB, HTML, email, subtitles and RTF, and uses OCR (Tesseract) for photos and screenshots. It deliberately leaves out PDF: most Khmer PDFs carry damaged text (see the note above), so results would be unreliable. Files never leave the browser.
 
-**How accurate is it?** `npm run eval` searches five Khmer Wikipedia articles (about 170,000 characters) for 35 Khmerglish, English and Khmer-script queries. At the default cut-off (`DEFAULT_TEXT_THRESHOLD`, 0.16) it finds about 86% of the expected words, and about 93% of its results are correct; Khmer-script queries are also checked against their spelling. Raise `threshold` for looser spellings, at the cost of more sound-alike matches.
+### Known spellings
+
+Some things sound matching can't do alone: words that sound exactly the same (`khet` is both ខេត្ត "province" and ខិត "to strive"), and names whose usual romanisation is far from their Khmer sound (Bokor = បូកគោ, Cambodia = កម្ពុជា). For these, khmer-fuzzy has a small built-in table, `KHMER_KNOWN_SPELLINGS`: provinces, landmarks, common place words (khet, srok, krong, phum…) and a few names and dishes. When a query is in it, the Khmer spelling is searched for too and ranked first, and Khmer words that merely sound alike are pushed down.
+
+```ts
+findMatches(text, 'bokor');                                         // finds បូកគោ
+findMatches(text, 'lucky mall', { knownSpellings: { 'lucky mall': 'លឃីម៉ល' } }); // your own
+findMatches(text, 'bokor', { knownSpellings: false });              // sound only
+knownSpellingsFor('Siem Reap');                                     // ['សៀមរាប']
+```
+
+The same options work for `searchDocument`, `searchDocuments` and `createKhmerSearch`.
+
+**How accurate is it?** `npm run eval` searches five Khmer Wikipedia articles (about 170,000 characters) for 49 Khmerglish, English and Khmer-script queries, 15 of which aren't in the known-spellings table. At the default cut-off (`DEFAULT_TEXT_THRESHOLD`, 0.16), sound matching alone finds about 88% of the expected words with about 92% of results correct; with known spellings it finds about 98% with about 94% correct. Khmer-script queries are also checked against their spelling. Raise `threshold` for looser spellings, at the cost of more sound-alike matches.
 
 > **About Khmer PDFs.** Word files and plain text search reliably. Many Khmer PDFs don't: files typed in legacy fonts such as Limon contain Latin letters underneath, and PDFs made from some fonts store vowel signs and subscripts out of order or drop them entirely. `checkExtractedKhmer` detects both so you can warn people instead of silently returning nothing. Scanned PDFs have no text at all and need OCR first.
 
@@ -286,6 +299,7 @@ export async function searchProducts(prisma: any, query: string) {
 ### Documents (`khmer-fuzzy/document`)
 - `searchDocuments(documents: { pages }[], query, { threshold, limitPerDocument = 200, limit = 1000, sort })` — Search many documents; each hit adds `document` and `documentIndex`.
 - `searchDocument(pages: string | string[], query, { threshold = 0.16, limit = 200, maxPassageLength = 240, sort = 'position' })` — Hits with `page`, `start`, `end`, `score`, `text` and `passage: { text, start, hit, truncatedStart, truncatedEnd }`.
+- `KHMER_KNOWN_SPELLINGS`, `knownSpellingsFor(query, custom?)` — The built-in romanised → Khmer table and a lookup. Every search accepts `knownSpellings` (your own table, or `false` to turn them off) and `builtInSpellings` (default `true`).
 - `checkExtractedKhmer(text): 'khmer' | 'no-khmer' | 'suspect'` — Spot text pulled from a file that isn't usable Khmer Unicode.
 
 ### Normalizer (`khmer-fuzzy/normalizer`)

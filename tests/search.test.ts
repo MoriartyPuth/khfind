@@ -251,5 +251,10 @@ describe('regressions', () => {
     expect(parseKhmerSyllables('មេគង្គ').map((x) => x.phonetic)).toEqual(['me', 'kong']);
     expect(parseKhmerSyllables('តាកណ្ដាល').map((x) => x.phonetic)).toEqual(['ta', 'kan', 'dal']);
   });
+
+  it('starts a new syllable at ្រ or ្ល after a vowel (ជា|ប្រ|ទេស)', () => {
+    expect(parseKhmerSyllables('ជាប្រទេស').map((x) => x.raw)).toEqual(['ជា', 'ប្រ', 'ទេស']);
+    expect(parseKhmerSyllables('ពាក្យថា').map((x) => x.raw)).toEqual(['ពាក្យ', 'ថា']);
+  });
 });
 

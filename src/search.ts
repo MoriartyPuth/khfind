@@ -1,4 +1,5 @@
 import { matchRanges, type KhmerTextRange } from './match.js';
+import { knownSpellingsFor, type KhmerKnownSpellings } from './spellings.js';
 import { normalizeKhmer } from './normalizer.js';
 import { toArabicDigits } from './numbers.js';
 import {
@@ -24,6 +25,8 @@ export {
   type KhmerTextMatch,
   type KhmerTextRange,
 } from './match.js';
+
+export { KHMER_KNOWN_SPELLINGS, type KhmerKnownSpellings } from './spellings.js';
 
 export {
   parseKhmerSyllables,
@@ -65,6 +68,14 @@ export interface KhmerSearchOptions<T> {
   threshold?: number;
   /** Maximum number of results to return. Default: `50`. */
   limit?: number;
+  /**
+   * Your own romanised -> Khmer spellings, added to the built-in table
+   * (`KHMER_KNOWN_SPELLINGS`). When the query is one of them, records containing that
+   * Khmer spelling rank first. Pass `false` to turn known spellings off.
+   */
+  knownSpellings?: KhmerKnownSpellings | false;
+  /** Use the built-in table of common names and words. Default: `true`. */
+  builtInSpellings?: boolean;
 }
 
 /**
@@ -461,6 +472,11 @@ export function createKhmerSearch<T>(
 
       const prepared = prepareQuery(query, threshold);
       if (!prepared) return [];
+      // Khmer spellings of a known romanised query (bokor -> បូកគោ) are scored too.
+      const spelling = { knownSpellings: options.knownSpellings, builtInSpellings: options.builtInSpellings };
+      const knownQueries = knownSpellingsFor(query, options.knownSpellings, options.builtInSpellings ?? true)
+        .map((form) => prepareQuery(form, threshold))
+        .filter((pq): pq is PreparedQuery => pq !== null);
 
       const qMask = prepared.mask;
       const qBits = prepared.maskBits;
@@ -474,7 +490,7 @@ export function createKhmerSearch<T>(
         const rec = records[i]!;
 
         // Ultra-fast 32-bit consonant bitmask pre-filter
-        if (minSharedBits > 0) {
+        if (minSharedBits > 0 && knownQueries.length === 0) {
           const shared = popcount32(rec.combinedMask & qMask);
           if (shared < minSharedBits) continue;
         }
@@ -485,7 +501,8 @@ export function createKhmerSearch<T>(
 
         for (let fIdx = 0; fIdx < rec.fields.length; fIdx++) {
           const field = rec.fields[fIdx]!;
-          const rawScore = scoreField(field, prepared, threshold);
+          let rawScore = scoreField(field, prepared, threshold);
+          for (const kq of knownQueries) rawScore = Math.min(rawScore, scoreField(field, kq, threshold) / 2);
           if (rawScore > threshold) continue;
 
           // Lower-weight fields are pushed down so a good match on the highest-weight
@@ -525,7 +542,7 @@ export function createKhmerSearch<T>(
       // Only the returned results pay for locating the match inside their text.
       const rangeThreshold = Math.min(0.5, Math.max(threshold, 0.35));
       for (const res of top) {
-        res.ranges = matchRanges(matchedText.get(res) ?? '', query, rangeThreshold);
+        res.ranges = matchRanges(matchedText.get(res) ?? '', query, rangeThreshold, spelling);
       }
       return top;
     },
