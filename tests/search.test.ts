@@ -246,4 +246,10 @@ describe('regressions', () => {
     expect(index.search('num banh chok', { threshold: 0.3 })[0]?.refIndex).toBe(0);
     expect(index.search('calmette', { threshold: 0.3 })[0]?.refIndex).toBe(1);
   });
+
+  it('splits before nasal subscript clusters (មេ|គង្គ, តា|កណ|ដាល)', () => {
+    expect(parseKhmerSyllables('មេគង្គ').map((x) => x.phonetic)).toEqual(['me', 'kong']);
+    expect(parseKhmerSyllables('តាកណ្ដាល').map((x) => x.phonetic)).toEqual(['ta', 'kan', 'dal']);
+  });
 });
+

@@ -159,3 +159,29 @@ describe('pasted paragraphs', () => {
   });
 });
 
+describe('sound-alike words are not matched', () => {
+  const texts = (t: string, q: string) => findMatches(t, q).map((m) => m.text);
+
+  it('needs the vowels to match too, not just the consonants', () => {
+    // សម្រាប់ (samrap) shares s-m-r-p with Siem Reap
+    expect(texts('សម្រាប់អ្នកទេសចរនៅសៀមរាប។', 'siem reap')).toEqual(['សៀមរាប']);
+  });
+
+  it('treats a starting r as a real consonant', () => {
+    expect(texts('នៅក្នុងទីក្រុង។', 'krong')).toEqual(['ក្រុង']);
+  });
+
+  it('holds Khmer-script queries to their spelling', () => {
+    // ខិត sounds like ខេត្ត but is spelled differently
+    expect(texts('គាត់ខិតខំនៅខេត្តកំពត។', 'ខេត្ត')).toEqual(['ខេត្ត']);
+  });
+
+  it('still forgives small spelling slips in Khmer queries', () => {
+    expect(texts('ខេត្តកំពង់ចាម។', 'កំពងចាម')).toEqual(['កំពង់ចាម']);
+  });
+
+  it('reads a consonant before ង្គ, ញ្ច, ណ្ដ or ន្ត as the start of a syllable', () => {
+    expect(texts('ទន្លេមេគង្គ។', 'mekong')).toEqual(['មេគង្គ']);
+  });
+});
+

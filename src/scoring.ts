@@ -35,6 +35,12 @@ function ensureDpCapacity(needed: number): void {
   }
 }
 
+// a=0x61 e=0x65 i=0x69 o=0x6f u=0x75
+function farVowels(a: number, b: number): boolean {
+  const pair = a < b ? a * 256 + b : b * 256 + a;
+  return pair === 0x6169 || pair === 0x6175 || pair === 0x6575 || pair === 0x696f;
+}
+
 function isVowelAscii(ch: number): boolean {
   return ch === 0x61 || ch === 0x65 || ch === 0x69 || ch === 0x6f || ch === 0x75;
 }
@@ -43,8 +49,9 @@ function substitutionCost(a: number, b: number): number {
   if (a === b) return 0;
   // Low substitution cost between coda -s and -h (e.g. khpos vs khpoh)
   if ((a === 0x73 && b === 0x68) || (a === 0x68 && b === 0x73)) return 30;
-  // Vowel drift in Khmerglish (a/o/e/i/u)
-  if (isVowelAscii(a) && isVowelAscii(b)) return 35;
+  // Vowel drift in Khmerglish: neighbouring vowels (a/o, a/e, e/i, o/u) are confused all
+  // the time; distant ones (a/u, a/i, e/u, o/i) rarely are.
+  if (isVowelAscii(a) && isVowelAscii(b)) return farVowels(a, b) ? 70 : 35;
   // Voicing / stop pairs in Khmerglish (b/p, d/t, g/k)
   if (
     (a === 0x62 && b === 0x70) ||
@@ -229,4 +236,93 @@ export function scoreStringPair(
   }
 
   return best;
+}
+
+/*
+ * Sound distance on whole vowel sounds (used by findMatches).
+ *
+ * The letter-level distance above treats "ie" as two separate vowels, so សៀម (siem)
+ * and សម (sam) look close, while កែប (kaep) and "kep" look further apart than they are.
+ * Here each run of vowels is one unit: ae/e, ea/a, ou/u, ei/e are the same vowel
+ * written differently (cheap), neighbouring vowels are close, and the rest are far.
+ */
+const VOWEL_GROUP_WEIGHT = 100;
+const CONSONANT_WEIGHT = 100;
+const VOWEL_GROUP_INDEL = 50;
+
+function isVowelChar(c: string): boolean {
+  return c === 'a' || c === 'e' || c === 'i' || c === 'o' || c === 'u';
+}
+
+function soundTokens(s: string): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < s.length) {
+    if (isVowelChar(s[i]!)) {
+      let j = i + 1;
+      while (j < s.length && isVowelChar(s[j]!)) j++;
+      out.push(s.slice(i, j));
+      i = j;
+    } else {
+      out.push(s[i]!);
+      i++;
+    }
+  }
+  return out;
+}
+
+const CLOSE_SINGLE_VOWELS = new Set(['ao', 'ae', 'ei', 'ou']);
+
+function vowelGroupCost(a: string, b: string): number {
+  if (a === b) return 0;
+  // One spelling of the vowel contains the other, or they share a letter at the same end:
+  // ae/e, ea/a, ou/u, ei/e, uo/o, oe/o.
+  if (a.includes(b) || b.includes(a) || a[0] === b[0] || a[a.length - 1] === b[b.length - 1]) return 25;
+  const pair = [a[0]!, b[0]!].sort().join('');
+  if (a.length === 1 && b.length === 1 && CLOSE_SINGLE_VOWELS.has(pair)) return 35;
+  return VOWEL_GROUP_WEIGHT;
+}
+
+function tokenCost(t: string, next?: string): number {
+  if (isVowelChar(t[0]!)) return VOWEL_GROUP_INDEL;
+  // A dropped h (pnom/phnom) is a small difference, and so is an r that ends a syllable,
+  // which romanised names often write but Khmer doesn't sound (Angkor, Bokor). An r that
+  // starts a syllable (krong/kong) is a real consonant.
+  if (t === 'h') return 50;
+  if (t === 'r' && (next === undefined || !isVowelChar(next[0]!))) return 50;
+  return CONSONANT_WEIGHT;
+}
+
+function tokenSubstitution(a: string, b: string): number {
+  if (a === b) return 0;
+  const va = isVowelChar(a[0]!);
+  const vb = isVowelChar(b[0]!);
+  if (va && vb) return vowelGroupCost(a, b);
+  if (va || vb) return CONSONANT_WEIGHT + VOWEL_GROUP_INDEL;
+  return substitutionCost(a.charCodeAt(0), b.charCodeAt(0));
+}
+
+/**
+ * Distance between two phonetic strings as a share of the longer one's weight, in
+ * `[0, 1+]`. `0` means they sound the same.
+ */
+export function soundDistanceRatio(a: string, b: string): number {
+  const ta = soundTokens(a);
+  const tb = soundTokens(b);
+  const weight = (ts: string[]) => ts.reduce((n, t) => n + (isVowelChar(t[0]!) ? VOWEL_GROUP_WEIGHT : CONSONANT_WEIGHT), 0);
+  const total = Math.max(weight(ta), weight(tb));
+  if (total === 0) return 0;
+  let prev = new Array<number>(tb.length + 1);
+  prev[0] = 0;
+  for (let j = 1; j <= tb.length; j++) prev[j] = prev[j - 1]! + tokenCost(tb[j - 1]!, tb[j]);
+  for (let i = 1; i <= ta.length; i++) {
+    const cur = new Array<number>(tb.length + 1);
+    const del = tokenCost(ta[i - 1]!, ta[i]);
+    cur[0] = prev[0]! + del;
+    for (let j = 1; j <= tb.length; j++) {
+      cur[j] = Math.min(prev[j]! + del, cur[j - 1]! + tokenCost(tb[j - 1]!, tb[j]), prev[j - 1]! + tokenSubstitution(ta[i - 1]!, tb[j - 1]!));
+    }
+    prev = cur;
+  }
+  return prev[tb.length]! / total;
 }

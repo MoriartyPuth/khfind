@@ -498,10 +498,21 @@ export function parseKhmerSyllables(khmerRun: string): KhmerSyllable[] {
         // 2. Either it has no subscript (e.g. រាប, ពេញ, វែង, ពង់, ចាម, អរ),
         //    OR it has Bantoc (់) / Robat (៌),
         //    OR it is a geminate/silent coda cluster (e.g. សិស្ស, មិត្ត, សត្វ, ពាក្យ, ពុទ្ធ).
+        // A bare consonant followed by a nasal with a subscript (ង្គ, ញ្ច, ណ្ដ, ន្ត) starts a
+        // syllable and takes that nasal as its own final: មេ|គង្គ, not មេគ|ង្គ. Those
+        // nasal clusters never begin a word, so they can't be the start of the next one.
+        const afterNext = !nextHasSubscript && !nextHasVowel ? scanOrthographicCluster(khmerRun, nextScan.nextIndex) : null;
+        const nextStartsNasalSplit =
+          !!afterNext &&
+          afterNext.subscripts.length > 0 &&
+          !nextHasBantoc &&
+          (afterNext.baseCode === 0x1784 || afterNext.baseCode === 0x1789 || afterNext.baseCode === 0x178e || afterNext.baseCode === 0x1793);
+
         const canBeCodaCluster =
           (nextInfo?.canBeCoda ?? false) &&
           !nextHasVowel &&
           !nextHasShifter &&
+          !nextStartsNasalSplit &&
           (!nextHasSubscript || nextHasBantoc || isGeminateOrSilentSubscript);
 
         // Bantoc (់) and Robat (៌) always mark the next cluster as this syllable's coda.

@@ -6,3 +6,4 @@ coverage/
 .env
 .env.*
 site/
+.eval-cache/

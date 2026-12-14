@@ -78,7 +78,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.test.json",
     "bench": "vitest bench --run",
-    "build:site": "npm run build && node scripts/build-site.mjs"
+    "build:site": "npm run build && node scripts/build-site.mjs",
+    "eval": "npm run build && node scripts/eval-text-search.mjs"
   },
   "devDependencies": {
     "tsup": "^8.5.0",

@@ -5,11 +5,10 @@ import {
   skeletonWord,
 } from './phonology.js';
 import {
-  boundedPhoneticDistance,
   computeCharMask,
   popcount32,
   prepareQuery,
-  scoreStringPair,
+  soundDistanceRatio,
   type PreparedQuery,
 } from './scoring.js';
 import { normalizeWithMap } from './textmap.js';
@@ -28,8 +27,18 @@ export interface KhmerTextMatch extends KhmerTextRange {
   text: string;
 }
 
+/**
+ * Default cut-off for searching inside text. Chosen on five real Khmer Wikipedia articles
+ * and 35 queries: it finds about 86% of the expected words with about 94% of results correct.
+ */
+export const DEFAULT_TEXT_THRESHOLD = 0.16;
+
 export interface FindMatchesOptions {
-  /** Highest score to accept, in `[0, 1]`. Default: `0.25` (stricter than list search's 0.45, since long text has more near-misses). */
+  /**
+   * Highest score to accept, in `[0, 1]`. Default: `0.16`. Long text is full of words that
+   * sound a bit alike, so this is stricter than list search's 0.45; raise it to allow
+   * looser spellings.
+   */
   threshold?: number;
   /** Maximum matches to return. Default: no limit. */
   limit?: number;
@@ -53,6 +62,12 @@ interface Unit {
   tail?: string;
   tailSkeleton?: string;
   split?: number;
+  /**
+   * The same letters read with the final consonant as its own syllable, for syllables
+   * with no written vowel: មក|រា "mok-rea" can also be ម|ក|រា "mo-ka-rea".
+   */
+  alt?: string;
+  altSkeleton?: string;
 }
 
 const SENTENCE_BREAK = new Set(['។', '៕', '?', '!', '.', '\n', '\r']);
@@ -82,13 +97,19 @@ function buildUnits(norm: string): Unit[] {
         };
         if (syl.codaStart !== undefined && syl.codaStart > syl.start) {
           const head = syl.onset + syl.vowel;
-          const tail = parseKhmerSyllables(run.slice(syl.codaStart, syl.end))[0]?.onset ?? '';
+          const tailSyllable = parseKhmerSyllables(run.slice(syl.codaStart, syl.end))[0];
+          const tail = tailSyllable?.onset ?? '';
           if (head && tail) {
             unit.head = head;
             unit.headSkeleton = skeletonWord(head);
             unit.tail = tail;
             unit.tailSkeleton = skeletonWord(tail);
             unit.split = runStart + syl.codaStart;
+            const writtenVowel = /[\u17B6-\u17C5]/.test(run.slice(syl.start, syl.codaStart));
+            if (!writtenVowel && tailSyllable?.phonetic) {
+              unit.alt = head + tailSyllable.phonetic;
+              unit.altSkeleton = skeletonWord(unit.alt);
+            }
           }
         }
         units.push(unit);
@@ -118,12 +139,26 @@ interface Candidate {
   score: number;
 }
 
+/** Plain edit distance between two short strings (UTF-16 units). */
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+const KHMER_LETTERS = /[\u1780-\u17DD]/g;
+
 function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, threshold: number): Candidate[] {
   const out: Candidate[] = [];
   // Doubled letters count once on both sides (ស្ស reads "ss", but people write "s").
   const single = (s: string): string => s.replace(/([a-z])\1+/g, '$1');
   const qPh = single(q.joinedPhonetic);
-  const qSk = single(q.joinedSkeleton);
 
   // Exact spelling of the query anywhere (also catches partial Latin words).
   if (q.norm.length >= 2) {
@@ -133,10 +168,13 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
   }
   if (!qPh) return out;
 
-  // Two consonants or fewer is weak evidence (ធ្នូ and ធានី are both "t-n"), so short
-  // queries are judged on their whole sound and need a closer match.
-  const shortQuery = qSk.length <= 2;
+  // Short queries carry little evidence, so they need a closer match.
   const limit = threshold * Math.min(1, Math.max(0.6, qPh.length / 6));
+
+  // A query typed in Khmer script was spelled on purpose: also require the text to be
+  // spelled closely, so ខេត្ត doesn't match ខិត just because they sound alike.
+  const qKhmer = (q.norm.match(KHMER_LETTERS) ?? []).join('');
+  const khmerQuery = qKhmer.length >= 2 && qKhmer.length >= q.norm.replace(/\s+/g, '').length * 0.5;
 
   const maxLen = Math.ceil(qPh.length * 1.6) + 3;
   const minLen = Math.floor(qPh.length * 0.5);
@@ -145,42 +183,63 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
 
   // Reading a syllable's final consonant as part of the next word is a fallback for when
   // the parser guessed the word boundary wrong; it must win clearly, not by a hair.
-  const SPLIT_PENALTY = 0.06;
+  const SPLIT_PENALTY = 0.03;
   const consider = (rawPh: string, rawSk: string, start: number, end: number, splits = 0): void => {
     if (rawPh.length < minLen || rawPh.length > maxLen) return;
     if (minShared > 0 && popcount32(computeCharMask(rawSk) & q.mask) < minShared) return;
     const ph = single(rawPh);
     let score: number;
     if (ph === qPh) score = 0.01;
-    else if (shortQuery) {
-      const longest = Math.max(ph.length, qPh.length) * 100;
-      score = boundedPhoneticDistance(qPh, ph, longest) / longest;
-    } else score = scoreStringPair(qPh, qSk, ph, single(rawSk), threshold);
+    else {
+      // Judge the whole sound, vowels included. Sharing every consonant is only a
+      // small bonus: សម្រាប់ (samrap) and សៀមរាប (siemreap) share s-m-r-p but differ.
+      score = soundDistanceRatio(qPh, ph);
+    }
     score += splits * SPLIT_PENALTY;
-    if (score <= limit) out.push({ start, end, score });
+    if (score > limit) return;
+    if (khmerQuery) {
+      const written = (norm.slice(start, end).match(KHMER_LETTERS) ?? []).join('');
+      const spelling = editDistance(qKhmer, written) / Math.max(qKhmer.length, written.length);
+      if (spelling > 0.34) return;
+      score = (score + spelling) / 2;
+    }
+    out.push({ start, end, score });
   };
+
+  // Stopping before a syllable's final consonant only makes sense if the query ends in a vowel.
+  const endsInVowel = /[aeiou]$/.test(qPh);
 
   for (let i = 0; i < units.length; i++) {
     const first = units[i]!;
     // Start at the whole first syllable, or only at its final consonant.
     const starts: [string, string, number][] = [[first.phonetic, first.skeleton, first.start]];
-    if (first.tail) starts.push([first.tail, first.tailSkeleton!, first.split!]);
+    // Only borrow a final consonant as the start of the word when the query starts with it.
+    if (first.tail && qPh.startsWith(single(first.tail)[0]!)) starts.push([first.tail, first.tailSkeleton!, first.split!]);
 
     for (const [ph0, sk0, start] of starts) {
       const startSplit = start === first.start ? 0 : 1;
       let ph = ph0;
       let sk = sk0;
+      // Second reading of the same letters, using each syllable's `alt` where it has one.
+      let altPh = !startSplit && first.alt ? first.alt : ph0;
+      let altSk = !startSplit && first.alt ? first.altSkeleton! : sk0;
+      let usesAlt = altPh !== ph0;
       consider(ph, sk, start, first.end, startSplit);
-      if (!startSplit && first.head) consider(first.head, first.headSkeleton!, start, first.split!, 1);
+      if (usesAlt) consider(altPh, altSk, start, first.end, startSplit);
+      if (!startSplit && first.head && endsInVowel) consider(first.head, first.headSkeleton!, start, first.split!, 1);
       for (let j = i + 1; j < units.length; j++) {
         const u = units[j]!;
         if (u.breakBefore) break;
         // End before the last syllable's final consonant, or after the whole syllable.
-        if (u.head) consider(ph + u.head, sk + u.headSkeleton!, start, u.split!, startSplit + 1);
+        if (u.head && endsInVowel) consider(ph + u.head, sk + u.headSkeleton!, start, u.split!, startSplit + 1);
         ph += u.phonetic;
         sk += u.skeleton;
+        altPh += u.alt ?? u.phonetic;
+        altSk += u.altSkeleton ?? u.skeleton;
+        usesAlt ||= u.alt !== undefined;
         if (ph.length > maxLen) break;
         consider(ph, sk, start, u.end, startSplit);
+        if (usesAlt) consider(altPh, altSk, start, u.end, startSplit);
       }
     }
   }
@@ -232,7 +291,7 @@ function findInPrepared(original: string, query: string, threshold: number): Khm
  * // [{ start: 10, end: 17, score: 0.04, text: 'ភ្នំពេញ' }]
  */
 export function findMatches(text: string, query: string, options: FindMatchesOptions = {}): KhmerTextMatch[] {
-  const found = findInPrepared(text, query, options.threshold ?? 0.25);
+  const found = findInPrepared(text, query, options.threshold ?? DEFAULT_TEXT_THRESHOLD);
   return options.limit !== undefined && options.limit >= 0 ? found.slice(0, options.limit) : found;
 }
 

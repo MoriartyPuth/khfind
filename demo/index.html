@@ -129,6 +129,8 @@
       .tol output { font-variant-numeric: tabular-nums; color: var(--ink); width: 2.6em; }
       .status { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; color: var(--muted); font-size: 14px; }
       .status b { color: var(--ink); font-weight: 500; }
+      .order { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+      .order select { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; background: var(--bg); font-size: 14px; }
 
       .results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; margin-top: 16px; }
       .hits { list-style: none; margin: 0; padding: 0; max-height: 640px; overflow-y: auto; position: relative; }
@@ -262,9 +264,9 @@
             <span class="lbl">Try</span>
             <span id="presets" style="display: contents"></span>
             <span class="spacer"></span>
-            <label class="tol" for="tol">Tolerance <input id="tol" type="range" min="0.1" max="0.45" step="0.05" value="0.25" /><output id="tol-out">0.25</output></label>
+            <label class="tol" for="tol">Tolerance <input id="tol" type="range" min="0.06" max="0.36" step="0.02" value="0.16" /><output id="tol-out">0.16</output></label>
           </div>
-          <div class="status"><span id="count"></span><span id="time"></span></div>
+          <div class="status"><span id="count"></span><span class="order"><label for="order">Order</label><select id="order"><option value="best">Best match first</option><option value="page">Page order</option></select><span id="time"></span></span></div>
         </div>
 
         <div class="results">
@@ -435,7 +437,7 @@ for (const hit of hits) {
         let hits = [];
         let cur = -1;
         let view = { docId: null, page: 0 };
-        let tol = 0.25;
+        let tol = 0.16;
         const q = $('q');
 
         function runSearch() {
@@ -452,6 +454,12 @@ for (const hit of hits) {
           }
           const t0 = performance.now();
           hits = searchDocuments(docs, query, { threshold: tol, limitPerDocument: 300, limit: 1500 });
+          if ($('order').value === 'best') {
+            // Documents by their best hit, then hits within each document by score.
+            const bestOf = new Map();
+            for (const h of hits) bestOf.set(h.document.id, Math.min(bestOf.get(h.document.id) ?? 1, h.score));
+            hits.sort((a, b) => bestOf.get(a.document.id) - bestOf.get(b.document.id) || a.documentIndex - b.documentIndex || a.score - b.score || a.page - b.page || a.start - b.start);
+          }
           const ms = performance.now() - t0;
           const inDocs = new Set(hits.map((h) => h.document.id)).size;
           $('count').innerHTML = hits.length
@@ -526,6 +534,7 @@ for (const hit of hits) {
           if (first >= 0) select(first); else { cur = -1; document.querySelectorAll('.hit').forEach((li) => li.classList.remove('on')); drawViewer(); }
         });
         q.addEventListener('input', debounce(runSearch, 120));
+        $('order').addEventListener('change', runSearch);
         $('q-clear').addEventListener('click', () => { q.value = ''; q.focus(); runSearch(); });
         $('tol').addEventListener('input', (e) => { tol = Number(e.target.value); $('tol-out').textContent = tol.toFixed(2); runSearch(); });
         chips($('presets'), [['phnom penh', 'Khmerglish'], ['pnom pen', 'misspelt'], ['phsar thmey', ''], ['kampot', ''], ['siem reap', ''], ['makara', ''], ['orkun', ''], ['bon om touk', 'festival']], (v) => { q.value = v; runSearch(); });

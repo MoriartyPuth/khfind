@@ -41,6 +41,7 @@ export {
 } from './search.js';
 
 export {
+  DEFAULT_TEXT_THRESHOLD,
   findMatches,
   highlight,
   type FindMatchesOptions,

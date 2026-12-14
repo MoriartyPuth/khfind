@@ -150,6 +150,8 @@ hits[0].page;          // 0-based page in that document
 
 The demo does exactly this in the browser. It reads Word, PowerPoint, Excel, OpenDocument, EPUB, HTML, email, subtitles and RTF, and uses OCR (Tesseract) for photos and screenshots. It deliberately leaves out PDF: most Khmer PDFs carry damaged text (see the note above), so results would be unreliable. Files never leave the browser.
 
+**How accurate is it?** `npm run eval` searches five Khmer Wikipedia articles (about 170,000 characters) for 35 Khmerglish, English and Khmer-script queries. At the default cut-off (`DEFAULT_TEXT_THRESHOLD`, 0.16) it finds about 86% of the expected words, and about 93% of its results are correct; Khmer-script queries are also checked against their spelling. Raise `threshold` for looser spellings, at the cost of more sound-alike matches.
+
 > **About Khmer PDFs.** Word files and plain text search reliably. Many Khmer PDFs don't: files typed in legacy fonts such as Limon contain Latin letters underneath, and PDFs made from some fonts store vowel signs and subscripts out of order or drop them entirely. `checkExtractedKhmer` detects both so you can warn people instead of silently returning nothing. Scanned PDFs have no text at all and need OCR first.
 
 ---
@@ -278,12 +280,12 @@ export async function searchProducts(prisma: any, query: string) {
 - Each result has `item`, `score`, `refIndex`, `matchedField` and `ranges` (where the query sounds in the matched field, for `highlight`).
 
 ### Matching inside text (`khmer-fuzzy/match`)
-- `findMatches(text, query, { threshold = 0.25, limit? }): KhmerTextMatch[]` — Every place in `text` that sounds like `query`, as `{ start, end, score, text }` in original-string positions, in reading order. Never crosses a sentence break (`។ ? ! .` or a new line).
+- `findMatches(text, query, { threshold = 0.16, limit? }): KhmerTextMatch[]` — Every place in `text` that sounds like `query`, as `{ start, end, score, text }` in original-string positions, in reading order. Never crosses a sentence break (`។ ? ! .` or a new line).
 - `highlight(text, ranges, { open = '<mark>', close = '</mark>', escapeHtml = true }): string` — Wrap ranges in markers; overlapping ranges merge.
 
 ### Documents (`khmer-fuzzy/document`)
 - `searchDocuments(documents: { pages }[], query, { threshold, limitPerDocument = 200, limit = 1000, sort })` — Search many documents; each hit adds `document` and `documentIndex`.
-- `searchDocument(pages: string | string[], query, { threshold = 0.25, limit = 200, maxPassageLength = 240, sort = 'position' })` — Hits with `page`, `start`, `end`, `score`, `text` and `passage: { text, start, hit, truncatedStart, truncatedEnd }`.
+- `searchDocument(pages: string | string[], query, { threshold = 0.16, limit = 200, maxPassageLength = 240, sort = 'position' })` — Hits with `page`, `start`, `end`, `score`, `text` and `passage: { text, start, hit, truncatedStart, truncatedEnd }`.
 - `checkExtractedKhmer(text): 'khmer' | 'no-khmer' | 'suspect'` — Spot text pulled from a file that isn't usable Khmer Unicode.
 
 ### Normalizer (`khmer-fuzzy/normalizer`)
