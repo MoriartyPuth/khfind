@@ -79,7 +79,11 @@
     "typecheck": "tsc -p tsconfig.test.json",
     "bench": "vitest bench --run",
     "build:site": "npm run build && node scripts/build-site.mjs",
-    "eval": "npm run build && node scripts/eval-text-search.mjs"
+    "eval": "npm run build && node scripts/eval-text-search.mjs",
+    "addin:build": "npm run build && node scripts/addin.mjs build",
+    "addin:serve": "npm run build && node scripts/addin.mjs serve",
+    "addin:sideload": "node scripts/addin.mjs sideload",
+    "addin:unload": "node scripts/addin.mjs unload"
   },
   "devDependencies": {
     "tsup": "^8.5.0",

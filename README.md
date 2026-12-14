@@ -169,6 +169,21 @@ The same options work for `searchDocument`, `searchDocuments` and `createKhmerSe
 
 ---
 
+## Word Add-in: Find by Sound
+
+`word-addin/` is a Microsoft Word add-in (Word for Windows, Mac and the web) that puts the search into Word: a **Find by Sound** button on the Home tab opens a side panel where you type a word in Khmer, Khmerglish or English, see every place in the document that sounds like it, click one to jump to it, or highlight them all. Everything runs inside Word; nothing is sent anywhere.
+
+Try it locally on a Mac:
+
+```bash
+npm run addin:serve      # serves the panel at http://localhost:3100
+npm run addin:sideload   # tells Word about the add-in (run once)
+```
+
+Restart Word, open a document, then **Home → Find by Sound**. `npm run addin:unload` removes it again. To share it with others, the panel must be hosted over HTTPS and `word-addin/manifest.xml` updated to that address.
+
+---
+
 ## Framework Integration Examples
 
 ### 1. React Hook (`useKhmerSearch`)

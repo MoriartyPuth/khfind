@@ -7,3 +7,4 @@ coverage/
 .env.*
 site/
 .eval-cache/
+word-addin/build/
