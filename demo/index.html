@@ -711,18 +711,34 @@ for (const hit of hits) {
         }
 
         /* ---------- OCR ---------- */
-        let ocrWorker = null;
-        async function getOcr() {
-          if (ocrWorker) return ocrWorker;
-          progress('Loading the OCR reader and Khmer language data (a few MB, first time only)…');
+        // OCR settings, chosen by testing a scanned Khmer government list (table, stamps,
+        // signatures): automatic page layout keeps table rows that "single block" mode
+        // drops, and reading with the Khmer model alone stops it from turning Khmer next to
+        // table lines into Latin letters (97% of characters right vs 90% with Khmer+English).
+        const OCR_AUTO_LAYOUT = { tessedit_pageseg_mode: '3' };
+        const ocrWorkers = {};
+        async function getOcr(langs) {
+          const key = langs.join('+');
+          if (ocrWorkers[key]) return ocrWorkers[key];
+          progress('Loading the OCR reader and language data (a few MB, first time only)…');
           await loadScript(CDN.tesseract);
-          ocrWorker = await window.Tesseract.createWorker(['khm', 'eng']);
-          return ocrWorker;
+          ocrWorkers[key] = (async () => {
+            const worker = await window.Tesseract.createWorker(langs);
+            await worker.setParameters(OCR_AUTO_LAYOUT);
+            return worker;
+          })();
+          return ocrWorkers[key];
         }
         async function ocrImage(blob, name) {
-          const worker = await getOcr();
           progress(`Reading ${name} with OCR…`);
-          const { data } = await worker.recognize(blob);
+          let { data } = await (await getOcr(['khm'])).recognize(blob);
+          // Not clearly Khmer (an English or mixed screenshot): read it again with English
+          // too and keep whichever reading Tesseract is more confident about.
+          if (khmerRatio(data.text ?? '') < 0.6) {
+            progress(`Reading ${name} again with English…`);
+            const mixed = (await (await getOcr(['khm', 'eng'])).recognize(blob)).data;
+            if ((mixed.confidence ?? 0) > (data.confidence ?? 0)) data = mixed;
+          }
           return { pages: [data.text ?? ''], kind: 'image', ocr: true };
         }
         /* ---------- Adding files, links and text ---------- */
