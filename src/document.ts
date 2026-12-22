@@ -2,7 +2,7 @@ import { DEFAULT_TEXT_THRESHOLD, findMatches, type KhmerTextMatch, type KhmerTex
 import { khmerRatio } from './normalizer.js';
 
 export interface SearchDocumentOptions extends SpellingOptions {
-  /** Highest score to accept. Default: `0.16`. */
+  /** Highest score to accept. Default: `0.12`. */
   threshold?: number;
   /** Maximum hits to return. Default: `200`. */
   limit?: number;

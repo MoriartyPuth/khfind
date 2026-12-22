@@ -31,14 +31,14 @@ export interface KhmerTextMatch extends KhmerTextRange {
 
 /**
  * Default cut-off for searching inside text. On five real Khmer Wikipedia articles and 49
- * queries (`npm run eval`) it finds about 98% of the expected words with about 95% of
- * results correct; without known spellings, about 88% and 92%.
+ * queries (`npm run eval`) it finds about 99% of the expected words with about 96% of
+ * results correct; without known spellings, about 89% and 95%.
  */
-export const DEFAULT_TEXT_THRESHOLD = 0.16;
+export const DEFAULT_TEXT_THRESHOLD = 0.12;
 
 export interface FindMatchesOptions {
   /**
-   * Highest score to accept, in `[0, 1]`. Default: `0.16`. Long text is full of words that
+   * Highest score to accept, in `[0, 1]`. Default: `0.12`. Long text is full of words that
    * sound a bit alike, so this is stricter than list search's 0.45; raise it to allow
    * looser spellings.
    */

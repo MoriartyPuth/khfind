@@ -264,7 +264,7 @@
             <span class="lbl">Try</span>
             <span id="presets" style="display: contents"></span>
             <span class="spacer"></span>
-            <label class="tol" for="tol">Tolerance <input id="tol" type="range" min="0.06" max="0.36" step="0.02" value="0.16" /><output id="tol-out">0.16</output></label>
+            <label class="tol" for="tol">Tolerance <input id="tol" type="range" min="0.06" max="0.36" step="0.02" value="0.12" /><output id="tol-out">0.12</output></label>
           </div>
           <div class="status"><span id="count"></span><span class="order"><label for="order">Order</label><select id="order"><option value="best">Best match first</option><option value="page">Page order</option></select><span id="time"></span></span></div>
         </div>
@@ -438,7 +438,7 @@ for (const hit of hits) {
         let hits = [];
         let cur = -1;
         let view = { docId: null, page: 0 };
-        let tol = 0.16;
+        let tol = 0.12;
         const q = $('q');
 
         function runSearch() {
