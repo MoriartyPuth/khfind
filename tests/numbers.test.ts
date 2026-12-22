@@ -37,4 +37,13 @@ describe('numbers', () => {
     expect(numberToWords(0.0000001)).toBe('សូន្យចុចសូន្យសូន្យសូន្យសូន្យសូន្យសូន្យមួយ');
     expect(formatRiel(-0.4)).toBe('0 ៛');
   });
+
+  it('reads scientific notation in strings the same as the number', () => {
+    expect(numberToWords('1.5e3')).toBe(numberToWords(1500));
+    expect(numberToWords('1E5')).toBe(numberToWords(100_000));
+    expect(numberToWords('1e-7')).toBe(numberToWords(0.0000001));
+    expect(numberToWords('-2.5e1')).toBe(numberToWords(-25));
+    expect(numberToWords('១.៥e៣')).toBe(numberToWords(1500));
+    expect(() => numberToWords('1e30')).toThrow(RangeError);
+  });
 });
