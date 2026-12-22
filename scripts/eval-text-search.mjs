@@ -50,7 +50,7 @@ const corpus = docs.map((d) => norm(d.pages));
 const count = (a) => corpus.reduce((n, t) => { let c = 0; for (let i = t.indexOf(a); i !== -1; i = t.indexOf(a, i + 1)) c++; return n + c; }, 0);
 const isRight = (text, ok) => { const t = norm(text); return ok.some((a) => (t.includes(a) && t.length <= a.length + 2) || (a.includes(t) && t.length >= a.length * 0.7)); };
 const arg = process.argv.slice(2).find((a) => !a.startsWith('-'));
-const threshold = arg ? Number(arg) : m.DEFAULT_TEXT_THRESHOLD ?? 0.16;
+const threshold = arg ? Number(arg) : m.DEFAULT_TEXT_THRESHOLD ?? 0.12;
 let right = 0, wrong = 0, want = 0, ms = 0;
 const verbose = process.argv.includes('-v');
 // --no-spellings: sound matching only, without the built-in known-spellings table.

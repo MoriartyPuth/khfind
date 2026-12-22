@@ -76,8 +76,8 @@ Measured with 49 queries over five Khmer Wikipedia articles (about 170,000 chara
 
 | | Expected words found | Results correct |
 |---|---|---|
-| Default | 98% | 95% |
-| Sound only | 88% | 92% |
+| Default | 99% | 96% |
+| Sound only | 89% | 95% |
 
 The default adds a small table of known spellings for what sound alone can't solve, such as Bokor = បូកគោ. Add your own with `knownSpellings: { 'lucky mall': 'លឃីម៉ល' }`, or pass `false` to turn it off. Reproduce the numbers with `npm run eval`.
 
@@ -96,7 +96,7 @@ The default adds a small table of known spellings for what sound alone can't sol
 
 Everything is also exported from `khmer-fuzzy`, and every option is documented in the types.
 
-**Tuning:** scores run from `0` (exact) to `1`. Raise `threshold` for looser matches, lower it for stricter ones. The default is `0.45` for lists and `0.16` inside text.
+**Tuning:** scores run from `0` (exact) to `1`. Raise `threshold` for looser matches, lower it for stricter ones. The default is `0.45` for lists and `0.12` inside text.
 
 **Khmer PDFs:** many store damaged text. Run `checkExtractedKhmer(text)` first; if it returns `'suspect'`, use OCR.
 
