@@ -13,7 +13,9 @@ import {
   computeCharMask,
   popcount32,
   prepareQuery,
-  scoreStringPair,
+  singleLetters,
+  soundDistanceTokens,
+  soundTokens,
   type PreparedQuery,
 } from './scoring.js';
 
@@ -64,7 +66,10 @@ export type KhmerSearchKey<T> = (keyof T & string) | (string & {}) | KhmerSearch
 export interface KhmerSearchOptions<T> {
   /** Fields to index and search. Omit when searching `string[]`. */
   keys?: KhmerSearchKey<T>[];
-  /** Match score cutoff in `[0, 1]` where `0` is exact and `1` matches anything. Default: `0.45`. */
+  /**
+   * Highest score to accept, in `[0, 1]`, where `0` is exact. Default: `0.45`. If nothing
+   * passes, search looks once more for looser spellings and returns only the closest records.
+   */
   threshold?: number;
   /** Maximum number of results to return. Default: `50`. */
   limit?: number;
@@ -234,6 +239,7 @@ function indexField(keyName: string, weight: number, rawValue: string): IndexedF
   for (let i = 0; i < syllables.length; i++) {
     phoneticJoined += syllables[i]!.phonetic;
   }
+  phoneticJoined = singleLetters(phoneticJoined);
   const skeletonJoined = skeletonWord(phoneticJoined);
   const charMask = computeCharMask(skeletonJoined);
 
@@ -250,7 +256,7 @@ function indexField(keyName: string, weight: number, rawValue: string): IndexedF
       spanSkel += syl.skeleton;
       spanMask |= syl.charMask;
       spans.push({
-        phonetic: spanPhon,
+        phonetic: singleLetters(spanPhon),
         skeleton: spanSkel,
         charMask: spanMask,
         start,
@@ -274,128 +280,126 @@ function indexField(keyName: string, weight: number, rawValue: string): IndexedF
 
 
 
-function scoreField(field: IndexedField, query: PreparedQuery, threshold: number): number {
+/** A query word (or the whole query) ready to compare with many pieces of text. */
+interface SoundQuery {
+  phonetic: string;
+  tokens: number[];
+  /** Highest distance worth measuring for this word. */
+  maxDistance: number;
+  /** Turns a distance into a score. */
+  scale: number;
+  /** Scores already worked out: the same syllables come up again and again in a list. */
+  seen: Map<string, number>;
+}
+
+/** Score for a word that sounds the same but isn't spelled the same. */
+const SAME_SOUND = 0.01;
+/** How fast scores grow with sound distance: the default 0.45 allows a distance of about 0.17. */
+const DISTANCE_SCALE = 2.6;
+/** The second look, when nothing passed: allow this many times the distance... */
+const SECOND_LOOK_REACH = 2;
+/** ...but only return records about as close as the closest one. */
+const SECOND_LOOK_MARGIN = 0.03;
+
+/** Added when a several-word query is close as a whole but one of its words isn't there. */
+const MISSING_WORD_PENALTY = 0.1;
+
+function soundQuery(phonetic: string, threshold: number, reach: number): SoundQuery {
+  const single = singleLetters(phonetic);
+  // Short words carry little evidence, so they need a closer match.
+  const scale = DISTANCE_SCALE / reach / Math.min(1, Math.max(0.7, single.length / 6));
+  return {
+    phonetic: single,
+    tokens: soundTokens(single),
+    maxDistance: (threshold - SAME_SOUND) / scale,
+    scale,
+    seen: new Map(),
+  };
+}
+
+/** `0.01` when they sound the same, higher the more they differ, `1` when past the threshold. */
+function soundScore(q: SoundQuery, phonetic: string): number {
+  if (q.phonetic === phonetic) return SAME_SOUND;
+  let score = q.seen.get(phonetic);
+  if (score === undefined) {
+    const distance = soundDistanceTokens(q.tokens, phonetic, q.maxDistance);
+    score = distance > q.maxDistance ? 1 : SAME_SOUND + distance * q.scale;
+    q.seen.set(phonetic, score);
+  }
+  return score;
+}
+
+interface FieldQuery extends PreparedQuery {
+  whole: SoundQuery;
+  words: SoundQuery[];
+}
+
+function scoreField(field: IndexedField, query: FieldQuery, threshold: number): number {
   if (!field.norm) return 1;
 
-  // Case 0: Direct raw string checks
+  // The query's own letters are in the field.
   if (field.norm === query.norm) return 0;
   if (field.norm.startsWith(query.norm)) {
     return 0.02 + 0.02 * (1 - query.norm.length / field.norm.length);
   }
-  if (query.norm.length >= 2) {
-    const idx = field.norm.indexOf(query.norm);
-    if (idx !== -1) {
-      return 0.06 + 0.05 * (1 - query.norm.length / field.norm.length);
-    }
+  if (query.norm.length >= 2 && field.norm.includes(query.norm)) {
+    return 0.06 + 0.05 * (1 - query.norm.length / field.norm.length);
   }
 
-  // Case 1: Whole-string joined phonetic & skeleton comparison
-  let best = scoreStringPair(
-    query.joinedPhonetic,
-    query.joinedSkeleton,
-    field.phoneticJoined,
-    field.skeletonJoined,
-    threshold,
-  );
-  if (best <= 0.03) return best;
+  const { whole, words } = query;
+  if (!whole.phonetic) return 1;
 
-  // Also check phonetic substring containment for multi-syllable Khmer phrases
-  if (query.joinedPhonetic.length >= 4 && field.phoneticJoined.includes(query.joinedPhonetic)) {
-    const subScore = 0.07 + 0.04 * (1 - query.joinedPhonetic.length / field.phoneticJoined.length);
-    if (subScore < best) best = subScore;
+  // The whole query against the whole field.
+  const wholeScore = soundScore(whole, field.phoneticJoined);
+  let best = wholeScore;
+  if (best <= SAME_SOUND) return best;
+
+  // The query's sound starts the field, or sits inside it (also covers half-typed words).
+  const share = whole.phonetic.length / field.phoneticJoined.length;
+  if (whole.phonetic.length >= 3 && field.phoneticJoined.startsWith(whole.phonetic)) {
+    best = Math.min(best, 0.04 + 0.04 * (1 - share));
+  } else if (whole.phonetic.length >= 4 && field.phoneticJoined.includes(whole.phonetic)) {
+    best = Math.min(best, 0.07 + 0.04 * (1 - share));
   }
 
-  // Case 2: Token-to-syllable-span matching using precomputed spans
-  const spans = field.spans;
+  // Each query word against the field's syllables. Every word has to be there.
   const sylCount = field.syllables.length;
-  const qTokens = query.tokens;
-  if (spans.length > 0 && qTokens.length > 0 && (qTokens.length > 1 || sylCount > 1)) {
-    // Fast bitmask check: every query token must have plausible consonant overlap in this field
-    for (let qi = 0; qi < qTokens.length; qi++) {
-      const qt = qTokens[qi]!;
-      if (qt.minSharedBits > 0) {
-        const fieldOverlap = field.charMask & qt.mask;
-        if (fieldOverlap === 0 || (qt.minSharedBits > 1 && popcount32(fieldOverlap) < qt.minSharedBits)) {
-          return best;
-        }
+  if (words.length === 0 || (words.length === 1 && sylCount <= 1)) return best;
+
+  let sum = 0;
+  let worst = 0;
+  let previousStart = -1;
+  let outOfOrder = 0;
+  let covered = 0;
+  for (let w = 0; w < words.length; w++) {
+    const word = words[w]!;
+    const { mask, minSharedBits } = query.tokens[w]!;
+    let wordScore = 1;
+    let wordStart = -1;
+    let wordSpan = 1;
+    for (const span of field.spans) {
+      if (minSharedBits > 0 && popcount32(span.charMask & mask) < minSharedBits) continue;
+      const score = soundScore(word, span.phonetic) + span.start * 0.005;
+      if (score < wordScore) {
+        wordScore = score;
+        wordStart = span.start;
+        wordSpan = span.spanLen;
+        if (score <= 0.015) break;
       }
     }
-
-    let tokenScoreSum = 0;
-    let prevMatchStart = -1;
-    let outOfOrderCount = 0;
-    let coveredSyllables = 0;
-    let failedEarly = false;
-    const maxTokenAllowed = threshold + 0.2;
-
-    for (let qi = 0; qi < qTokens.length; qi++) {
-      const qt = qTokens[qi]!;
-      let bestTokenScore = 1;
-      let bestStart = -1;
-      let bestSpanLen = 1;
-      const qtPhonLen = qt.phonetic.length;
-      const qtSkelLen = qt.skeleton.length;
-      const qtMask = qt.mask;
-      const qtMinShared = qt.minSharedBits;
-
-      for (let si = 0; si < spans.length; si++) {
-        const span = spans[si]!;
-
-        if (qtMinShared > 0) {
-          const overlap = span.charMask & qtMask;
-          if (overlap === 0 || (qtMinShared > 1 && popcount32(overlap) < qtMinShared)) {
-            continue;
-          }
-        }
-
-        const maxLenDiff = Math.ceil(Math.max(qtPhonLen, span.phonetic.length) * (threshold + 0.25));
-        if (
-          Math.abs(qtPhonLen - span.phonetic.length) > maxLenDiff &&
-          Math.abs(qtSkelLen - span.skeleton.length) > maxLenDiff
-        ) {
-          continue;
-        }
-
-        const s =
-          scoreStringPair(qt.phonetic, qt.skeleton, span.phonetic, span.skeleton, threshold + 0.15) +
-          span.start * 0.005;
-
-        if (s < bestTokenScore) {
-          bestTokenScore = s;
-          bestStart = span.start;
-          bestSpanLen = span.spanLen;
-          if (bestTokenScore <= 0.015) break;
-        }
-      }
-
-      if (bestTokenScore > maxTokenAllowed) {
-        failedEarly = true;
-        break;
-      }
-
-      tokenScoreSum += bestTokenScore;
-      coveredSyllables += bestSpanLen;
-      if (bestStart !== -1) {
-        if (bestStart < prevMatchStart) {
-          outOfOrderCount++;
-        }
-        prevMatchStart = bestStart;
-      }
+    if (wordScore > threshold) {
+      // Close as a whole, but one word is wrong: "kampong cham" is not កំពង់ធំ.
+      return words.length > 1 && best === wholeScore ? Math.min(1, best + MISSING_WORD_PENALTY) : best;
     }
-
-    if (!failedEarly) {
-      let tokenAvg = tokenScoreSum / qTokens.length;
-      if (outOfOrderCount > 0) {
-        tokenAvg += 0.1 * outOfOrderCount;
-      }
-      const uncoveredRatio = Math.max(0, (sylCount - coveredSyllables) / sylCount);
-      tokenAvg += uncoveredRatio * 0.04;
-
-      if (tokenAvg < best) best = tokenAvg;
-    }
+    sum += wordScore;
+    worst = Math.max(worst, wordScore);
+    covered += wordSpan;
+    if (wordStart < previousStart) outOfOrder++;
+    previousStart = wordStart;
   }
-
-  return best;
+  // One badly matching word counts for more than its share.
+  const uncovered = Math.max(0, (sylCount - covered) / sylCount);
+  return Math.min(best, (sum / words.length + worst) / 2 + 0.1 * outOfOrder + 0.04 * uncovered);
 }
 
 /**
@@ -404,6 +408,12 @@ function scoreField(field: IndexedField, query: PreparedQuery, threshold: number
  * weight-1 field scores 0.1, so any closer match on the weight-2 field ranks first.
  */
 const WEIGHT_PENALTY = 0.2;
+
+/**
+ * When a query's known Khmer spelling is in the list, records that only sound like it move down by
+ * this much, so "angkor" puts អង្គរ (Angkor) above អង្ករ (rice).
+ */
+const SOUND_ALIKE_PENALTY = 0.1;
 
 /**
  * Create a zero-dependency Fuse.js-style Khmer phonetic & fuzzy search index.
@@ -472,71 +482,93 @@ export function createKhmerSearch<T>(
 
       const prepared = prepareQuery(query, threshold);
       if (!prepared) return [];
-      // Khmer spellings of a known romanised query (bokor -> បូកគោ) are scored too.
+      // Khmer spellings of a known romanised query (bokor -> បូកគោ) are looked for too.
       const spelling = { knownSpellings: options.knownSpellings, builtInSpellings: options.builtInSpellings };
-      const knownQueries = knownSpellingsFor(query, options.knownSpellings, options.builtInSpellings ?? true)
-        .map((form) => prepareQuery(form, threshold))
-        .filter((pq): pq is PreparedQuery => pq !== null);
-
+      const knownForms = knownSpellingsFor(query, options.knownSpellings, options.builtInSpellings ?? true)
+        .map((form) => normalizeKhmer(form));
+      const hasKnownForm = (field: IndexedField): boolean => knownForms.some((f) => field.norm.includes(f));
+      const knownInList = knownForms.length > 0 && records.some((rec) => rec.fields.some(hasKnownForm));
       const qMask = prepared.mask;
       const qBits = prepared.maskBits;
       const minSharedBits =
         qBits >= 3 ? Math.max(2, Math.floor(qBits * (1 - Math.min(0.85, threshold * 1.1)))) : qBits >= 2 ? 1 : 0;
 
-      const matches: KhmerSearchResult<T>[] = [];
       const matchedText = new Map<KhmerSearchResult<T>, string>();
+      const scan = (reach: number): KhmerSearchResult<T>[] => {
+        const matches: KhmerSearchResult<T>[] = [];
+        const fieldQuery: FieldQuery = {
+          ...prepared,
+          whole: soundQuery(prepared.joinedPhonetic, threshold, reach),
+          words: prepared.tokens.map((t) => soundQuery(t.phonetic, threshold, reach)),
+        };
+        for (let i = 0; i < records.length; i++) {
+          const rec = records[i]!;
 
-      for (let i = 0; i < records.length; i++) {
-        const rec = records[i]!;
+          // Ultra-fast 32-bit consonant bitmask pre-filter
+          if (minSharedBits > 0 && !knownInList) {
+            const shared = popcount32(rec.combinedMask & qMask);
+            if (shared < minSharedBits) continue;
+          }
 
-        // Ultra-fast 32-bit consonant bitmask pre-filter
-        if (minSharedBits > 0 && knownQueries.length === 0) {
-          const shared = popcount32(rec.combinedMask & qMask);
-          if (shared < minSharedBits) continue;
-        }
+          let bestScore = 1;
+          let bestField: string | undefined;
+          let bestRaw = '';
 
-        let bestScore = 1;
-        let bestField: string | undefined;
-        let bestRaw = '';
+          for (let fIdx = 0; fIdx < rec.fields.length; fIdx++) {
+            const field = rec.fields[fIdx]!;
+            let rawScore = scoreField(field, fieldQuery, threshold);
+            if (knownInList) {
+              const form = knownForms.find((f) => field.norm.includes(f));
+              if (form !== undefined) {
+                // The intended spelling: 0 for the word itself, a little more in a longer name.
+                rawScore = Math.min(rawScore, 0.05 * (1 - form.length / field.norm.length));
+              } else if (/[\u1780-\u17FF]/.test(field.norm)) {
+                rawScore += SOUND_ALIKE_PENALTY;
+              }
+            }
+            if (rawScore > threshold) continue;
 
-        for (let fIdx = 0; fIdx < rec.fields.length; fIdx++) {
-          const field = rec.fields[fIdx]!;
-          let rawScore = scoreField(field, prepared, threshold);
-          for (const kq of knownQueries) rawScore = Math.min(rawScore, scoreField(field, kq, threshold) / 2);
-          if (rawScore > threshold) continue;
+            // Lower-weight fields are pushed down so a good match on the highest-weight
+            // field outranks an exact match on a minor one (see WEIGHT_PENALTY).
+            const weightPenalty =
+              normalizedKeys.length > 1 ? WEIGHT_PENALTY * (1 - field.weight / maxWeight) : 0;
+            const weightedScore = Math.min(1, rawScore + weightPenalty);
 
-          // Lower-weight fields are pushed down so a good match on the highest-weight
-          // field outranks an exact match on a minor one (see WEIGHT_PENALTY).
-          const weightPenalty =
-            normalizedKeys.length > 1 ? WEIGHT_PENALTY * (1 - field.weight / maxWeight) : 0;
-          const weightedScore = Math.min(1, rawScore + weightPenalty);
+            if (weightedScore < bestScore) {
+              bestScore = weightedScore;
+              bestField = field.keyName || undefined;
+              bestRaw = field.raw;
+            }
+          }
 
-          if (weightedScore < bestScore) {
-            bestScore = weightedScore;
-            bestField = field.keyName || undefined;
-            bestRaw = field.raw;
+          if (bestScore <= threshold) {
+            const res: KhmerSearchResult<T> = {
+              item: rec.item,
+              score: Math.round(bestScore * 10000) / 10000,
+              refIndex: rec.refIndex,
+              ranges: [],
+            };
+            if (bestField !== undefined) {
+              res.matchedField = bestField;
+            }
+            matches.push(res);
+            matchedText.set(res, bestRaw);
           }
         }
 
-        if (bestScore <= threshold) {
-          const res: KhmerSearchResult<T> = {
-            item: rec.item,
-            score: Math.round(bestScore * 10000) / 10000,
-            refIndex: rec.refIndex,
-            ranges: [],
-          };
-          if (bestField !== undefined) {
-            res.matchedField = bestField;
-          }
-          matches.push(res);
-          matchedText.set(res, bestRaw);
-        }
+        matches.sort((a, b) => {
+          if (a.score !== b.score) return a.score - b.score;
+          return a.refIndex - b.refIndex;
+        });
+        return matches;
+      };
+
+      let matches = scan(1);
+      if (matches.length === 0) {
+        // Nothing is close: a loosely spelled query may still have one clear best answer.
+        const loose = scan(SECOND_LOOK_REACH);
+        matches = loose.filter((r) => r.score <= loose[0]!.score + SECOND_LOOK_MARGIN);
       }
-
-      matches.sort((a, b) => {
-        if (a.score !== b.score) return a.score - b.score;
-        return a.refIndex - b.refIndex;
-      });
 
       const top = limit >= 0 && matches.length > limit ? matches.slice(0, limit) : matches;
       // Only the returned results pay for locating the match inside their text.

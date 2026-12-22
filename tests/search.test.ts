@@ -258,3 +258,32 @@ describe('regressions', () => {
   });
 });
 
+
+describe('list search returns only what matches', () => {
+  const list = ['ភ្នំពេញ', 'សៀមរាប', 'បាយសាច់ជ្រូក', 'កំពង់ចាម', 'កំពង់ធំ', 'អង្គរវត្ត', 'អង្ករ', 'សម្រាប់', 'ម៉ូតូ', 'កោះកុង'];
+  const index = createKhmerSearch(list);
+  const items = (q: string) => index.search(q).map((r) => r.item);
+
+  it('returns nothing for unrelated words', () => {
+    for (const q of ['samsung', 'facebook', 'london', 'pizza', 'hamburger']) expect(items(q)).toEqual([]);
+  });
+
+  it('leaves out records that share only part of the query', () => {
+    expect(items('kompong cham')).toEqual(['កំពង់ចាម']);
+    expect(items('pnom pen')).toEqual(['ភ្នំពេញ']);
+  });
+
+  it('puts the known spelling above a word that sounds the same', () => {
+    expect(items('angkor')[0]).toBe('អង្គរវត្ត'); // not អង្ករ (rice)
+    expect(items('seam reap')[0]).toBe('សៀមរាប'); // not សម្រាប់ (for)
+  });
+
+  it('takes a second, looser look when nothing is close', () => {
+    expect(items('moto')).toEqual(['ម៉ូតូ']);
+  });
+
+  it('reads j as ch and a final s as h', () => {
+    expect(items('kampong jam')).toEqual(['កំពង់ចាម']);
+    expect(items('kos kong')).toEqual(['កោះកុង']);
+  });
+});

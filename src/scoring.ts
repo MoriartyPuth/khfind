@@ -23,18 +23,6 @@ export interface PreparedQuery {
   maskBits: number;
 }
 
-// Module-level scratch buffer for zero-allocation bounded Levenshtein
-let dpPrev = new Int32Array(256);
-let dpCurr = new Int32Array(256);
-
-function ensureDpCapacity(needed: number): void {
-  if (needed > dpPrev.length) {
-    const nextSize = Math.max(needed, dpPrev.length * 2);
-    dpPrev = new Int32Array(nextSize);
-    dpCurr = new Int32Array(nextSize);
-  }
-}
-
 // a=0x61 e=0x65 i=0x69 o=0x6f u=0x75
 function farVowels(a: number, b: number): boolean {
   const pair = a < b ? a * 256 + b : b * 256 + a;
@@ -62,59 +50,6 @@ function substitutionCost(a: number, b: number): number {
     return 55;
   }
   return 100;
-}
-
-/** Adding or dropping a vowel is a small change in Khmerglish (kep/kaep, tuk/touk); a consonant is not. */
-const INDEL_VOWEL = 50;
-const INDEL_CONSONANT = 100;
-function indelCost(ch: number): number {
-  return isVowelAscii(ch) ? INDEL_VOWEL : INDEL_CONSONANT;
-}
-
-/**
- * Weighted Levenshtein distance scaled by 100, bounded by `maxScaledCost`.
- * Returns `maxScaledCost + 1` immediately when exceeded.
- */
-export function boundedPhoneticDistance(a: string, b: string, maxScaledCost: number): number {
-  const m = a.length;
-  const n = b.length;
-  // Every extra character costs at least a vowel's insertion.
-  if (Math.abs(m - n) * INDEL_VOWEL > maxScaledCost) return maxScaledCost + 1;
-
-  ensureDpCapacity(n + 1);
-  dpPrev[0] = 0;
-  for (let j = 1; j <= n; j++) {
-    dpPrev[j] = dpPrev[j - 1]! + indelCost(b.charCodeAt(j - 1));
-  }
-  if (m === 0) return dpPrev[n]! <= maxScaledCost ? dpPrev[n]! : maxScaledCost + 1;
-
-  for (let i = 1; i <= m; i++) {
-    const ca = a.charCodeAt(i - 1);
-    const delCost = indelCost(ca);
-    dpCurr[0] = dpPrev[0]! + delCost;
-    let rowMin = dpCurr[0]!;
-
-    for (let j = 1; j <= n; j++) {
-      const cb = b.charCodeAt(j - 1);
-      const del = dpPrev[j]! + delCost;
-      const ins = dpCurr[j - 1]! + indelCost(cb);
-      const sub = dpPrev[j - 1]! + substitutionCost(ca, cb);
-      const best = del < ins ? (del < sub ? del : sub) : ins < sub ? ins : sub;
-      dpCurr[j] = best;
-      if (best < rowMin) rowMin = best;
-    }
-
-    if (rowMin > maxScaledCost) {
-      return maxScaledCost + 1;
-    }
-
-    const tmp = dpPrev;
-    dpPrev = dpCurr;
-    dpCurr = tmp;
-  }
-
-  const finalCost = dpPrev[n]!;
-  return finalCost <= maxScaledCost ? finalCost : maxScaledCost + 1;
 }
 
 export function computeCharMask(str: string): number {
@@ -178,71 +113,14 @@ export function prepareQuery(query: string, threshold: number): PreparedQuery | 
   };
 }
 
-export function scoreStringPair(
-  qPhonetic: string,
-  qSkeleton: string,
-  tPhonetic: string,
-  tSkeleton: string,
-  threshold: number,
-): number {
-  if (!qPhonetic || !tPhonetic) return 1;
-
-  if (qPhonetic === tPhonetic) return 0.01;
-  if (tPhonetic.startsWith(qPhonetic) && qPhonetic.length >= 2) {
-    return 0.04 + 0.04 * (1 - qPhonetic.length / tPhonetic.length);
-  }
-
-  let best = 1;
-  const maxPhonLen = Math.max(qPhonetic.length, tPhonetic.length);
-  const maxPhonCost = Math.floor(maxPhonLen * 100 * Math.min(0.95, threshold + 0.15));
-  const phonLenDiffTooLarge = Math.abs(qPhonetic.length - tPhonetic.length) * INDEL_VOWEL > maxPhonCost;
-
-  let skelClose = false;
-  if (qSkeleton && tSkeleton) {
-    if (qSkeleton === tSkeleton) {
-      skelClose = true;
-      const phonDist = phonLenDiffTooLarge
-        ? maxPhonCost + 1
-        : boundedPhoneticDistance(qPhonetic, tPhonetic, maxPhonCost);
-      const phonRatio = phonDist <= maxPhonCost ? phonDist / (maxPhonLen * 100) : 1;
-      best = 0.03 + 0.08 * phonRatio;
-      return best;
-    } else if (tSkeleton.startsWith(qSkeleton) && qSkeleton.length >= 2) {
-      skelClose = true;
-      const phonDist = phonLenDiffTooLarge
-        ? maxPhonCost + 1
-        : boundedPhoneticDistance(qPhonetic, tPhonetic, maxPhonCost);
-      const phonRatio = phonDist <= maxPhonCost ? phonDist / (maxPhonLen * 100) : 1;
-      best = 0.08 + 0.05 * (1 - qSkeleton.length / tSkeleton.length) + 0.04 * phonRatio;
-    } else {
-      const maxSkelLen = Math.max(qSkeleton.length, tSkeleton.length);
-      const maxSkelCost = Math.floor(maxSkelLen * 100 * Math.min(0.95, threshold + 0.15));
-      const skelDist = boundedPhoneticDistance(qSkeleton, tSkeleton, maxSkelCost);
-      if (skelDist <= maxSkelCost) {
-        skelClose = true;
-        const skelScore = skelDist / (maxSkelLen * 100) + 0.06;
-        if (skelScore < best) best = skelScore;
-      }
-    }
-  }
-
-  // Only run full phonetic Levenshtein when lengths are compatible AND skeleton wasn't wildly off
-  if (!phonLenDiffTooLarge && (skelClose || qPhonetic.length <= 4)) {
-    const phonDist = boundedPhoneticDistance(qPhonetic, tPhonetic, maxPhonCost);
-    if (phonDist <= maxPhonCost) {
-      const phonRatio = phonDist / (maxPhonLen * 100);
-      if (phonRatio < best) best = phonRatio;
-    }
-  }
-
-  return best;
-}
+/** Doubled letters count once (ស្ស reads "ss", but people write "s"). */
+export const singleLetters = (s: string): string => s.replace(/([a-z])\1+/g, '$1');
 
 /*
- * Sound distance on whole vowel sounds (used by findMatches).
+ * Sound distance on whole vowel sounds (used by findMatches and createKhmerSearch).
  *
- * The letter-level distance above treats "ie" as two separate vowels, so សៀម (siem)
- * and សម (sam) look close, while កែប (kaep) and "kep" look further apart than they are.
+ * Letter by letter, "ie" would be two separate vowels, so សៀម (siem) and សម (sam) would
+ * look close, while កែប (kaep) and "kep" would look further apart than they are.
  * Here each run of vowels is one unit: ae/e, ea/a, ou/u, ei/e are the same vowel
  * written differently (cheap), neighbouring vowels are close, and the rest are far.
  *
@@ -307,6 +185,8 @@ function vowelGroupCost(x: number, y: number): number {
     else if (DIPHTHONG_IE.has(a) && DIPHTHONG_IE.has(b)) cost = 25;
     // "ay" is often typed for េ (tonlay/tonle).
     else if ((a === 'ai' && b === 'e') || (a === 'e' && b === 'ai')) cost = 50;
+    // ឹ and ឺ are written "eu", "oe" or "u" (teuk/tuk, ទឹក).
+    else if ((a === 'oe' && b === 'u') || (a === 'u' && b === 'oe')) cost = 35;
     else if (a.length === 1 && b.length === 1 && CLOSE_SINGLE_VOWELS.has([a, b].sort().join(''))) cost = 35;
     else cost = VOWEL_GROUP_WEIGHT;
     vowelCostCache.set(key, cost);
@@ -318,6 +198,7 @@ const H = 0x68;
 const R = 0x72;
 const G = 0x67;
 const N = 0x6e;
+const V = 0x76;
 function tokenCost(t: number, next: number | undefined, prev?: number): number {
   if (isVowelToken(t)) return VOWEL_GROUP_INDEL;
   // ng is often written n (ankor/angkor, kampon/kampong).
@@ -327,6 +208,8 @@ function tokenCost(t: number, next: number | undefined, prev?: number): number {
   // starts a syllable (krong/kong) is a real consonant.
   if (t === H) return 50;
   if (t === R && (next === undefined || !isVowelToken(next))) return 50;
+  // A v that ends a syllable is part of the vowel sound (phao/phov, ភៅ).
+  if (t === V && prev !== undefined && isVowelToken(prev) && (next === undefined || !isVowelToken(next))) return 50;
   return CONSONANT_WEIGHT;
 }
 

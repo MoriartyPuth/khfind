@@ -8,6 +8,7 @@ import {
   computeCharMask,
   popcount32,
   prepareQuery,
+  singleLetters,
   soundDistanceTokens,
   soundTokens,
   type PreparedQuery,
@@ -23,7 +24,7 @@ export interface KhmerTextRange {
 
 /** A place in a text that sounds like the query. */
 export interface KhmerTextMatch extends KhmerTextRange {
-  /** `0` is an exact match, higher is looser (same scale as `createKhmerSearch`). */
+  /** `0` is an exact match, higher is looser. */
   score: number;
   /** The matched part of the original text. */
   text: string;
@@ -181,8 +182,7 @@ const KHMER_LETTERS = /[\u1780-\u17DD]/g;
 
 function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, threshold: number): Candidate[] {
   const out: Candidate[] = [];
-  // Doubled letters count once on both sides (ស្ស reads "ss", but people write "s").
-  const single = (s: string): string => s.replace(/([a-z])\1+/g, '$1');
+  const single = singleLetters;
   const qPh = single(q.joinedPhonetic);
   const qTokens = soundTokens(qPh);
 

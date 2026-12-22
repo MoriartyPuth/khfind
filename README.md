@@ -72,14 +72,16 @@ formatKhmerDate('2026-12-08');          // 'ថ្ងៃទី៨ ខែធ្�
 
 ## How accurate is it?
 
-Measured with 49 queries over five Khmer Wikipedia articles (about 170,000 characters):
+**Inside text:** 49 queries over five Khmer Wikipedia articles (about 170,000 characters).
 
 | | Expected words found | Results correct |
 |---|---|---|
-| Default | 99% | 96% |
-| Sound only | 89% | 95% |
+| Default | 99.7% | 96.6% |
+| Sound only | 88.9% | 94.6% |
 
-The default adds a small table of known spellings for what sound alone can't solve, such as Bokor = បូកគោ. Add your own with `knownSpellings: { 'lucky mall': 'លឃីម៉ល' }`, or pass `false` to turn it off. Reproduce the numbers with `npm run eval`.
+**In lists:** 133 queries over a mixed list of 100 places, foods, shops and everyday words. The best result is right 99% of the time, and about 94% of all results are correct.
+
+The default adds a small table of known spellings for what sound alone can't solve, such as Bokor = បូកគោ. Add your own with `knownSpellings: { 'lucky mall': 'លឃីម៉ល' }`, or pass `false` to turn it off. Reproduce the numbers with `npm run eval` and `npm run eval:list`.
 
 ## API at a glance
 
@@ -110,7 +112,8 @@ Everything is also exported from `khmer-fuzzy`, and every option is documented i
 ```bash
 npm test            # unit tests
 npm run typecheck
-npm run eval        # accuracy on real articles
+npm run eval        # accuracy inside real articles
+npm run eval:list   # accuracy of list search
 npm run bench       # speed
 ```
 
