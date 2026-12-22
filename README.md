@@ -2,7 +2,7 @@
 
 **Search Khmer by sound.** Type `pnom pen`, `Phnom Penh` or `ភ្នំពេញ` and find the same word, however it was spelled.
 
-[![CI](https://github.com/MoriartyPuth/khmer-fuzzy/actions/workflows/ci.yml/badge.svg)](https://github.com/MoriartyPuth/khmer-fuzzy/actions/workflows/ci.yml) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Khmer has no spaces between words, several ways to type the same syllable, and no standard romanisation. Ordinary fuzzy search breaks on all three. khmer-fuzzy compares how words *sound* instead.
 
