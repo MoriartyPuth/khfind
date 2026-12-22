@@ -45,8 +45,13 @@ export interface KhmerDateOptions {
   timeZone?: 'local' | 'utc';
 }
 
+/** ISO strings with no time (`2026-12-08`, `2026-12`, `2026`), which JavaScript reads as UTC midnight. */
+const DATE_ONLY_RE = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/;
+
 /**
  * Format a `Date` (or timestamp / ISO date string) into a Khmer Gregorian date string.
+ * A string with no time, such as `'2026-12-08'`, always gives that calendar day,
+ * whatever the time zone.
  */
 export function formatKhmerDate(
   date: Date | number | string,
@@ -64,10 +69,11 @@ export function formatKhmerDate(
     throw new RangeError(`Invalid date: ${String(date)}`);
   }
 
-  const day = timeZone === 'utc' ? d.getUTCDate() : d.getDate();
-  const monthIdx = timeZone === 'utc' ? d.getUTCMonth() : d.getMonth();
-  const year = timeZone === 'utc' ? d.getUTCFullYear() : d.getFullYear();
-  const weekdayIdx = timeZone === 'utc' ? d.getUTCDay() : d.getDay();
+  const utc = timeZone === 'utc' || (typeof date === 'string' && DATE_ONLY_RE.test(date));
+  const day = utc ? d.getUTCDate() : d.getDate();
+  const monthIdx = utc ? d.getUTCMonth() : d.getMonth();
+  const year = utc ? d.getUTCFullYear() : d.getFullYear();
+  const weekdayIdx = utc ? d.getUTCDay() : d.getDay();
 
   const monthName = KHMER_MONTHS[monthIdx]!;
   const weekdayName = KHMER_WEEKDAYS[weekdayIdx]!;
