@@ -305,6 +305,8 @@ function vowelGroupCost(x: number, y: number): number {
     if (a.includes(b) || b.includes(a) || a[0] === b[0] || a[a.length - 1] === b[b.length - 1]) cost = 25;
     // ៀ is written ie, ea or ia (Siem/Seam/Siam Reap).
     else if (DIPHTHONG_IE.has(a) && DIPHTHONG_IE.has(b)) cost = 25;
+    // "ay" is often typed for េ (tonlay/tonle).
+    else if ((a === 'ai' && b === 'e') || (a === 'e' && b === 'ai')) cost = 50;
     else if (a.length === 1 && b.length === 1 && CLOSE_SINGLE_VOWELS.has([a, b].sort().join(''))) cost = 35;
     else cost = VOWEL_GROUP_WEIGHT;
     vowelCostCache.set(key, cost);

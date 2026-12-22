@@ -143,6 +143,14 @@ const WORDS: Record<string, [khmer: string, phonetic: string][]> = {
     ['ស្រ្តី', 'strei'],
     ['ឩ', 'u'],
   ],
+  'Words that start with a bare consonant and carry their own final': [
+    ['របស់', 'robah'],
+    ['របស់ប្រទេស', 'robahprateh'],
+    ['កសិកម្ម', 'kasekam'],
+    ['ឱ្យ', 'aoi'],
+    ['ឲ្យ', 'aoi'],
+    ['ឱ្យប្រទេស', 'aoiprateh'],
+  ],
   'Mid-word subscripts (consonant above ្ closes the previous syllable)': [
     ['នំបញ្ចុក', 'nombanhchok'],
     ['កញ្ញា', 'kanhnhea'],
