@@ -518,12 +518,15 @@ export function parseKhmerSyllables(khmerRun: string): KhmerSyllable[] {
           !nextHasBantoc &&
           (afterNext.baseCode === 0x1784 || afterNext.baseCode === 0x1789 || afterNext.baseCode === 0x178e || afterNext.baseCode === 0x1793);
         // The same goes for a bare consonant whose own final is marked: by bantoc (រ|បស់,
-        // not រប|ស់) or by a doubled consonant with no vowel (កសិ|កម្ម, not កសិក|ម្ម).
+        // not រប|ស់) or by a doubled consonant with no vowel (កសិ|កម្ម, not កសិក|ម្ម), or
+        // it is a last lone រ, which is never a syllable of its own (ប|បរ, កសិ|ករ).
         const nextHasOwnFinal =
           !!afterNext &&
           !nextHasBantoc &&
           !hasExplicitVowel(afterNext.attachments) &&
-          (afterNext.attachments.includes(BANTOC) || afterNext.subscripts[0] === afterNext.baseCode);
+          (afterNext.attachments.includes(BANTOC) ||
+            afterNext.subscripts[0] === afterNext.baseCode ||
+            (afterNext.baseCode === 0x179a && afterNext.nextIndex === len && afterNext.nextIndex === nextScan.nextIndex + 1));
 
         const canBeCodaCluster =
           (nextInfo?.canBeCoda ?? false) &&
@@ -605,6 +608,8 @@ export function normalizeLatinWord(word: string): string {
     .replace(/bh/g, 'ph')
     .replace(/dh/g, 'th')
     .replace(/gh/g, 'k')
+    // ជ and ច are both written "j" (jayavarman, jrouk).
+    .replace(/j/g, 'ch')
     // A lone "c" is the k sound in Khmerglish (calmette, cambodia); "ch" stays a digraph.
     .replace(/c(?!h)/g, 'k');
 
@@ -634,6 +639,8 @@ export function normalizeLatinWord(word: string): string {
 
   // Khmer has no voiced final stops: "sab" and "sap" are both សាប.
   s = s.replace(/([aeiou])b$/, '$1p').replace(/([aeiou])d$/, '$1t');
+  // A final ស is sounded "h": "kos" is កោះ, "polis" is ប៉ូលិស (polih).
+  s = s.replace(/([aeiou])s$/, '$1h');
 
   return s;
 }
