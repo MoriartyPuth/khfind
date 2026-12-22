@@ -1,4 +1,5 @@
-import { normalizeLatinWord } from './phonology.js';
+import { normalizeLatinWord, skeletonWord } from './phonology.js';
+import { soundDistanceRatio } from './scoring.js';
 
 /**
  * Common romanised words and names and how they're spelled in Khmer.
@@ -7,8 +8,9 @@ import { normalizeLatinWord } from './phonology.js';
  * same (khet = ខេត្ត "province", but ខិត "to strive" sounds identical), and find names
  * whose usual romanisation is far from their Khmer sound (Bokor = បូកគោ "buk-ko",
  * Cambodia = កម្ពុជា). For queries listed here, search also looks for the Khmer spelling
- * and ranks it first. Keys are compared after the same Khmerglish clean-up as queries,
- * so "Siem Reap", "siemreap" and "seam reap" all hit the same entry.
+ * and ranks it first. Keys are compared after the same Khmerglish clean-up as queries, so
+ * "Siem Reap" and "siemreap" hit the same entry; longer names also accept close variants
+ * such as "seam reap" (see `closestKey`).
  */
 export const KHMER_KNOWN_SPELLINGS: Readonly<Record<string, readonly string[]>> = {
   // Capital and provinces
@@ -97,7 +99,7 @@ export const KHMER_KNOWN_SPELLINGS: Readonly<Record<string, readonly string[]>> 
 /** A table of known spellings: romanised word -> Khmer spelling(s). */
 export type KhmerKnownSpellings = Readonly<Record<string, string | readonly string[]>>;
 
-/** Same clean-up as queries get, so "Siem Reap" and "seam reap" share a key. */
+/** Same clean-up as queries get, so "Siem Reap" and "siemreap" share a key. */
 function spellingKey(romanised: string): string {
   return romanised
     .toLowerCase()
@@ -107,18 +109,50 @@ function spellingKey(romanised: string): string {
     .join('');
 }
 
-let builtInIndex: Map<string, readonly string[]> | null = null;
-const customIndexes = new WeakMap<object, Map<string, readonly string[]>>();
+interface SpellingIndex {
+  forms: Map<string, readonly string[]>;
+  /** Keys long enough for variant lookup, grouped by consonant skeleton. */
+  bySkeleton: Map<string, string[]>;
+}
 
-function indexOf(table: KhmerKnownSpellings): Map<string, readonly string[]> {
-  const index = new Map<string, readonly string[]>();
+/**
+ * Only names this long accept variants. Short words have too many real neighbours:
+ * "prasot" (ប្រសូត, to be born) is not a misspelled "prasat" (ប្រាសាទ, temple).
+ */
+const MIN_VARIANT_KEY_LENGTH = 8;
+/** Lets "seam reap" and "pnom pen" through, but not "samrap" (សម្រាប់) for "siem reap". */
+const MAX_VARIANT_DISTANCE = 0.12;
+
+let builtInIndex: SpellingIndex | null = null;
+const customIndexes = new WeakMap<object, SpellingIndex>();
+
+function indexOf(table: KhmerKnownSpellings): SpellingIndex {
+  const forms = new Map<string, readonly string[]>();
+  const bySkeleton = new Map<string, string[]>();
   for (const [romanised, khmer] of Object.entries(table)) {
     const key = spellingKey(romanised);
     if (!key) continue;
-    const forms = typeof khmer === 'string' ? [khmer] : khmer;
-    index.set(key, [...(index.get(key) ?? []), ...forms]);
+    if (!forms.has(key) && key.length >= MIN_VARIANT_KEY_LENGTH) {
+      const skeleton = skeletonWord(key);
+      bySkeleton.set(skeleton, [...(bySkeleton.get(skeleton) ?? []), key]);
+    }
+    forms.set(key, [...(forms.get(key) ?? []), ...(typeof khmer === 'string' ? [khmer] : khmer)]);
   }
-  return index;
+  return { forms, bySkeleton };
+}
+
+/** The key with the same consonants as `key` and nearly the same vowels, if there is one. */
+function closestKey(index: SpellingIndex, key: string): string | undefined {
+  let best: string | undefined;
+  let bestDistance = MAX_VARIANT_DISTANCE;
+  for (const candidate of index.bySkeleton.get(skeletonWord(key)) ?? []) {
+    const distance = soundDistanceRatio(key, candidate);
+    if (distance <= bestDistance) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
 }
 
 /**
@@ -127,7 +161,8 @@ function indexOf(table: KhmerKnownSpellings): Map<string, readonly string[]> {
  *
  * @example
  * knownSpellingsFor('Bokor')    // ['បូកគោ']
- * knownSpellingsFor('pnom pen') // [] (not listed; sound matching handles it)
+ * knownSpellingsFor('pnom pen') // ['ភ្នំពេញ'] (close variant of "phnom penh")
+ * knownSpellingsFor('sompeah')  // [] (not listed; sound matching handles it)
  */
 export function knownSpellingsFor(
   query: string,
@@ -137,18 +172,20 @@ export function knownSpellingsFor(
   if (custom === false || !/[a-z]/i.test(query)) return [];
   const key = spellingKey(query);
   if (!key) return [];
-  const found: string[] = [];
-  if (includeBuiltIn) {
-    builtInIndex ??= indexOf(KHMER_KNOWN_SPELLINGS);
-    found.push(...(builtInIndex.get(key) ?? []));
-  }
+  const indexes: SpellingIndex[] = [];
+  if (includeBuiltIn) indexes.push((builtInIndex ??= indexOf(KHMER_KNOWN_SPELLINGS)));
   if (custom) {
     let index = customIndexes.get(custom);
     if (!index) {
       index = indexOf(custom);
       customIndexes.set(custom, index);
     }
-    found.push(...(index.get(key) ?? []));
+    indexes.push(index);
+  }
+  let found = indexes.flatMap((index) => index.forms.get(key) ?? []);
+  // Variants are a fallback: an exact entry in either table wins.
+  if (found.length === 0) {
+    found = indexes.flatMap((index) => index.forms.get(closestKey(index, key) ?? '') ?? []);
   }
   return [...new Set(found)];
 }
