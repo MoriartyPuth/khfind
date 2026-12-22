@@ -107,17 +107,21 @@ function integerToKhmerWords(n: number): string {
   return out;
 }
 
+/** Scientific notation, e.g. `1.5e3` (but not hex such as `0x1e3`). */
+const EXPONENT_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i;
+
+/** Plain decimal notation: String(1e-7) is "1e-7", this gives "0.0000001". */
+function toPlainDecimal(n: number): string {
+  return n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 });
+}
+
 /**
  * Convert a number (or numeric string in Arabic or Khmer digits) into Khmer words.
  * Supports negative numbers and decimal fractions.
  */
 export function numberToWords(input: number | string): string {
-  // String(1e-7) is "1e-7"; expand numbers to plain decimal notation first.
-  const asText =
-    typeof input === 'number' && Number.isFinite(input)
-      ? input.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 })
-      : String(input);
-  const raw = toArabicDigits(asText).replace(/,/g, '').trim();
+  const asText = typeof input === 'number' && Number.isFinite(input) ? toPlainDecimal(input) : String(input);
+  let raw = toArabicDigits(asText).replace(/,/g, '').trim();
   if (!raw) {
     throw new RangeError('Input cannot be empty');
   }
@@ -126,6 +130,8 @@ export function numberToWords(input: number | string): string {
   if (!Number.isFinite(num)) {
     throw new RangeError(`Invalid finite number: ${String(input)}`);
   }
+
+  if (EXPONENT_RE.test(raw)) raw = toPlainDecimal(num);
 
   const isNegative = raw.startsWith('-');
   const absStr = isNegative ? raw.slice(1) : raw;
