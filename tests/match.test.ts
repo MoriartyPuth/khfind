@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkExtractedKhmer, searchDocument, searchDocuments } from '../src/document.js';
 import { findMatches, highlight } from '../src/match.js';
 import { createKhmerSearch } from '../src/search.js';
+import { knownSpellingsFor } from '../src/spellings.js';
 
 describe('findMatches', () => {
   it('finds a Khmerglish query inside a Khmer sentence, with original positions', () => {
@@ -204,6 +205,16 @@ describe('known spellings', () => {
     const text = 'ខ្ញុំទៅផ្សារលឃីម៉ល។';
     expect(texts(text, 'lucky mall', { knownSpellings: { 'lucky mall': 'លឃីម៉ល' } })).toEqual(['លឃីម៉ល']);
     expect(texts('យើងឡើងភ្នំបូកគោ។', 'bokor', { knownSpellings: false })).toEqual([]);
+  });
+
+  it('accepts close variants of longer names, but not other words', () => {
+    expect(knownSpellingsFor('seam reap')).toEqual(['សៀមរាប']);
+    expect(knownSpellingsFor('kompong cham')).toEqual(['កំពង់ចាម']);
+    expect(knownSpellingsFor('pnom pen')).toEqual(['ភ្នំពេញ']);
+    expect(knownSpellingsFor('samrap')).toEqual([]); // សម្រាប់ "for"
+    expect(knownSpellingsFor('prasot')).toEqual([]); // ប្រសូត "to be born"
+    expect(knownSpellingsFor('seam reap', { 'seam reap': 'ស' })).toEqual(['ស']); // exact entry wins
+    expect(texts('សម្រាប់អ្នកទៅសៀមរាប។', 'seam reap')).toEqual(['សៀមរាប']);
   });
 
   it('works in list search too', () => {

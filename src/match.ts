@@ -30,8 +30,9 @@ export interface KhmerTextMatch extends KhmerTextRange {
 }
 
 /**
- * Default cut-off for searching inside text. Chosen on five real Khmer Wikipedia articles
- * and 35 queries: it finds about 86% of the expected words with about 94% of results correct.
+ * Default cut-off for searching inside text. On five real Khmer Wikipedia articles and 49
+ * queries (`npm run eval`) it finds about 98% of the expected words with about 95% of
+ * results correct; without known spellings, about 88% and 92%.
  */
 export const DEFAULT_TEXT_THRESHOLD = 0.16;
 
