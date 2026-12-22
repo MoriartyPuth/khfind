@@ -391,18 +391,24 @@ export function parseKhmerSyllables(khmerRun: string): KhmerSyllable[] {
     if (code >= 0x17a3 && code <= 0x17b3) {
       // Independent vowel
       const v = INDEPENDENT_VOWELS.get(code) ?? '';
-      const rawChar = khmerRun[i]!;
+      // ឱ្យ / ឲ្យ (aoy, "give"): the ្យ is this syllable's final sound, not a new onset.
+      const hasFinalYo =
+        (code === 0x17b1 || code === 0x17b2) &&
+        khmerRun.charCodeAt(i + 1) === COENG &&
+        khmerRun.charCodeAt(i + 2) === 0x1799;
+      const end = hasFinalYo ? i + 3 : i + 1;
+      const coda = hasFinalYo ? 'i' : '';
       syllables.push({
-        raw: rawChar,
+        raw: khmerRun.slice(i, end),
         onset: '',
         register: 1,
         vowel: v,
-        coda: '',
-        phonetic: v,
+        coda,
+        phonetic: v + coda,
         start: i,
-        end: i + 1,
+        end,
       });
-      i++;
+      i = end;
       continue;
     }
 
@@ -511,12 +517,20 @@ export function parseKhmerSyllables(khmerRun: string): KhmerSyllable[] {
           afterNext.subscripts.length > 0 &&
           !nextHasBantoc &&
           (afterNext.baseCode === 0x1784 || afterNext.baseCode === 0x1789 || afterNext.baseCode === 0x178e || afterNext.baseCode === 0x1793);
+        // The same goes for a bare consonant whose own final is marked: by bantoc (រ|បស់,
+        // not រប|ស់) or by a doubled consonant with no vowel (កសិ|កម្ម, not កសិក|ម្ម).
+        const nextHasOwnFinal =
+          !!afterNext &&
+          !nextHasBantoc &&
+          !hasExplicitVowel(afterNext.attachments) &&
+          (afterNext.attachments.includes(BANTOC) || afterNext.subscripts[0] === afterNext.baseCode);
 
         const canBeCodaCluster =
           (nextInfo?.canBeCoda ?? false) &&
           !nextHasVowel &&
           !nextHasShifter &&
           !nextStartsNasalSplit &&
+          !nextHasOwnFinal &&
           (!nextHasSubscript || nextHasBantoc || isGeminateOrSilentSubscript);
 
         // Bantoc (់) and Robat (៌) always mark the next cluster as this syllable's coda.
@@ -617,6 +631,9 @@ export function normalizeLatinWord(word: string): string {
 
   // Collapse repeated adjacent letters
   s = s.replace(/([a-z])\1+/g, '$1');
+
+  // Khmer has no voiced final stops: "sab" and "sap" are both សាប.
+  s = s.replace(/([aeiou])b$/, '$1p').replace(/([aeiou])d$/, '$1t');
 
   return s;
 }
