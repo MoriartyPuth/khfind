@@ -94,6 +94,28 @@ export const KHMER_KNOWN_SPELLINGS: Readonly<Record<string, readonly string[]>> 
   'kuy teav': ['គុយទាវ'],
   prahok: ['ប្រហុក'],
   'num banh chok': ['នំបញ្ចុក'],
+  mitpheak: ['មិត្តភក្តិ', 'មិត្តភ័ក្តិ'],
+  kasekor: ['កសិករ'],
+  rothaphibal: ['រដ្ឋាភិបាល'],
+
+  // Months
+  makara: ['មករា'],
+  kumpheak: ['កុម្ភៈ'],
+  kumphea: ['កុម្ភៈ'],
+  minea: ['មីនា'],
+  meanea: ['មីនា'],
+  mesa: ['មេសា'],
+  osaphea: ['ឧសភា'],
+  usaphea: ['ឧសភា'],
+  mithona: ['មិថុនា'],
+  mithuna: ['មិថុនា'],
+  kakkada: ['កក្កដា'],
+  seiha: ['សីហា'],
+  kanha: ['កញ្ញា'],
+  tola: ['តុលា'],
+  vicheka: ['វិច្ឆិកា'],
+  vichheka: ['វិច្ឆិកា'],
+  thnou: ['ធ្នូ'],
 };
 
 /** A table of known spellings: romanised word -> Khmer spelling(s). */

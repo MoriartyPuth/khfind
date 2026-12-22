@@ -39,7 +39,7 @@ const CASES = [
   ['krong', ['ក្រុង']], ['srok', ['ស្រុក']], ['khet', ['ខេត្ត']], ['phsar', ['ផ្សារ']], ['wat phnom', ['វត្តភ្នំ']],
   ['makara', ['មករា']], ['tola', ['តុលា']], ['kasekam', ['កសិកម្ម']], ['tesachor', ['ទេសចរ', 'ទេសចរណ៍']],
   ['mondolkiri', ['មណ្ឌលគិរី']], ['kandal', ['កណ្ដាល', 'កណ្តាល']], ['jayavarman', ['ជ័យវរ្ម័ន', 'ជយវរ្ម័ន', 'jayavarman']],
-  // Not in the built-in known-spellings table: these measure sound matching on its own.
+  // Looser spellings and everyday words, mostly not in the built-in known-spellings table.
   ['pnom pen', ['ភ្នំពេញ', 'phnompenh']], ['seam reap', ['សៀមរាប', 'siemreap']], ['tonlay sab', ['ទន្លេសាប']],
   ['kompot', ['កំពត', 'kampot']], ['batdambong', ['បាត់ដំបង']], ['sompeah', ['សំពះ']], ['tesechor', ['ទេសចរ', 'ទេសចរណ៍']],
   ['kasekor', ['កសិករ']], ['rothaphibal', ['រដ្ឋាភិបាល']], ['sakal vityealai', ['សាកលវិទ្យាល័យ']], ['vityealai', ['វិទ្យាល័យ']],

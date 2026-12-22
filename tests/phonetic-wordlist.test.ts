@@ -147,6 +147,8 @@ const WORDS: Record<string, [khmer: string, phonetic: string][]> = {
     ['របស់', 'robah'],
     ['របស់ប្រទេស', 'robahprateh'],
     ['កសិកម្ម', 'kasekam'],
+    ['កសិករ', 'kasekor'],
+    ['បបរ', 'babor'],
     ['ឱ្យ', 'aoi'],
     ['ឲ្យ', 'aoi'],
     ['ឱ្យប្រទេស', 'aoiprateh'],

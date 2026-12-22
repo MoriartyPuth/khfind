@@ -236,6 +236,14 @@ describe('known spellings', () => {
     expect(texts('សម្រាប់អ្នកទៅសៀមរាប។', 'seam reap')).toEqual(['សៀមរាប']);
   });
 
+  it('knows month names and common words', () => {
+    expect(texts('ថ្ងៃទី៥ ខែមករា។', 'makara')).toEqual(['មករា']);
+    expect(texts('ក្នុងខែវិច្ឆិកា។', 'vicheka')).toEqual(['វិច្ឆិកា']);
+    expect(texts('ជាមួយមិត្តភក្តិ។', 'mitpheak')).toEqual(['មិត្តភក្តិ']);
+    expect(texts('កសិករនិងរដ្ឋាភិបាល។', 'kasekor')).toEqual(['កសិករ']);
+    expect(texts('កសិករនិងរដ្ឋាភិបាល។', 'rothaphibal')).toEqual(['រដ្ឋាភិបាល']);
+  });
+
   it('works in list search too', () => {
     const index = createKhmerSearch([{ km: 'ភ្នំបូកគោ' }, { km: 'បករណ៍' }], { keys: ['km'] });
     expect(index.search('bokor')[0]?.item.km).toBe('ភ្នំបូកគោ');
