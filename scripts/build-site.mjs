@@ -25,6 +25,7 @@ mkdirSync(join(out, 'samples'), { recursive: true });
 let html = readFileSync(join(root, 'demo', 'index.html'), 'utf8');
 const swaps = [
   ["from '../dist/index.js'", "from './khmer-fuzzy.js'"],
+  ["const LIBRARY = '../dist/index.js'", "const LIBRARY = './khmer-fuzzy.js'"],
   ['href="../tests/fixtures/', 'href="./samples/'],
 ];
 if (proxy) swaps.push(["const READER_PROXY = 'http://127.0.0.1:8787';", `const READER_PROXY = '${proxy}';`]);
