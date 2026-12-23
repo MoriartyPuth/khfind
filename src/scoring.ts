@@ -270,6 +270,41 @@ export function soundDistanceTokens(qa: readonly number[], b: string, maxRatio =
   return rowPrev[n]! / total;
 }
 
+/** Total weight of a query's tokens: what `soundDistanceTokens` divides by, at least. */
+export const soundWeight = (tokens: readonly number[]): number => tokens.reduce((sum, t) => sum + tokenWeight(t), 0);
+
+/**
+ * The least any text starting with `prefix` can cost against the query (not a ratio), so a
+ * stretch of text that already sounds wrong can be dropped without reading on. The last two
+ * sounds are left out because the letters that follow can still change them.
+ */
+export function soundPrefixCost(qa: readonly number[], prefix: string): number {
+  const tb = soundTokens(prefix, scratchTokens);
+  const m = qa.length;
+  if (rowPrev.length < m + 1) {
+    rowPrev = new Float64Array((m + 1) * 2);
+    rowCur = new Float64Array((m + 1) * 2);
+  }
+  rowPrev[0] = 0;
+  for (let i = 1; i <= m; i++) rowPrev[i] = rowPrev[i - 1]! + tokenCost(qa[i - 1]!, qa[i], qa[i - 2]);
+  let least = 0;
+  for (let j = 1; j <= tb.length - 2; j++) {
+    const t = tb[j - 1]!;
+    const ins = tokenCost(t, tb[j], tb[j - 2]);
+    rowCur[0] = rowPrev[0]! + ins;
+    least = rowCur[0]!;
+    for (let i = 1; i <= m; i++) {
+      const v = Math.min(rowPrev[i]! + ins, rowCur[i - 1]! + tokenCost(qa[i - 1]!, qa[i], qa[i - 2]), rowPrev[i - 1]! + tokenSubstitution(qa[i - 1]!, t));
+      rowCur[i] = v;
+      if (v < least) least = v;
+    }
+    const tmp = rowPrev;
+    rowPrev = rowCur;
+    rowCur = tmp;
+  }
+  return least;
+}
+
 /** `soundDistanceTokens` for two strings. */
 export function soundDistanceRatio(a: string, b: string): number {
   return soundDistanceTokens(soundTokens(a), b);

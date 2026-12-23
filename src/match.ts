@@ -1,7 +1,8 @@
+import { COENG, scanCluster } from './cluster.js';
 import {
   isKhmerPhoneticChar,
   normalizeLatinWord,
-  parseKhmerSyllables,
+  parseSyllables,
   skeletonWord,
 } from './phonology.js';
 import {
@@ -10,7 +11,9 @@ import {
   prepareQuery,
   singleLetters,
   soundDistanceTokens,
+  soundPrefixCost,
   soundTokens,
+  soundWeight,
   type PreparedQuery,
 } from './scoring.js';
 import { knownSpellingsFor, type KhmerKnownSpellings } from './spellings.js';
@@ -33,7 +36,7 @@ export interface KhmerTextMatch extends KhmerTextRange {
 /**
  * Default cut-off for searching inside text. On five real Khmer Wikipedia articles and 49
  * queries (`npm run eval`) it finds about 99% of the expected words with about 96% of
- * results correct; without known spellings, about 89% and 95%.
+ * results correct; without known spellings, about 89% and 94%.
  */
 export const DEFAULT_TEXT_THRESHOLD = 0.12;
 
@@ -70,30 +73,38 @@ export interface SpellingOptions {
  */
 const SOUND_ALIKE_PENALTY = 0.1;
 
-/** A sound unit of the text: one Khmer syllable or one Latin word, with its place in the cleaned text. */
-interface Unit {
+/** One way to read the letters at a place in the text. */
+interface Reading {
   phonetic: string;
-  skeleton: string;
-  start: number;
+  /** Which consonants it has (`computeCharMask` of its skeleton). */
+  mask: number;
+  /** Where the reading ends in the cleaned text. */
   end: number;
-  /** True when a sentence break (។ ៕ ? ! . newline) sits between this unit and the previous one. */
-  breakBefore: boolean;
-  /**
-   * For a Khmer syllable written with a final consonant: the syllable without it
-   * (`head`, ending at `split`) and that consonant read as the start of a word (`tail`).
-   * Khmer has no spaces, so ខែម|ករា may really be ខែ|មករា; windows try both readings.
-   */
-  head?: string;
-  headSkeleton?: string;
-  tail?: string;
-  tailSkeleton?: string;
-  split?: number;
-  /**
-   * The same letters read with the final consonant as its own syllable, for syllables
-   * with no written vowel: មក|រា "mok-rea" can also be ម|ក|រា "mo-ka-rea".
-   */
-  alt?: string;
-  altSkeleton?: string;
+}
+
+/**
+ * A place where a word could start: a Khmer letter cluster or a Latin word.
+ *
+ * Khmer has no spaces, so nobody can say for sure where one word ends and the next begins
+ * (ខែមករា could be split ខែម|ករា). Rather than trust one split of the whole text, every
+ * cluster is read as if a word started there, the same way that word would be read alone.
+ */
+interface Unit {
+  start: number;
+  /** The syllable that starts here when the word goes on after it. */
+  inner: Reading;
+  /** Second reading of `inner` with its final consonant as a syllable: ម|ក|រា, not មក|រា. */
+  alt?: Reading;
+  /** The syllable that starts here when the word ends with it, for each place it could end. */
+  finals: Reading[];
+  /** Index of the unit that follows `inner`. */
+  next: number;
+  /** False for a subscript (ង|្គរ): a word can go through it but not start there. */
+  canStart: boolean;
+  /** True when the plain left-to-right split of the text also starts a syllable here. */
+  expected: boolean;
+  /** Counts sentence breaks (។ ៕ ? ! . newline) before this unit: a match never crosses one. */
+  sentence: number;
 }
 
 const SENTENCE_BREAK = new Set(['។', '៕', '?', '!', '.', '\n', '\r']);
@@ -102,45 +113,38 @@ function isAsciiWordChar(c: number): boolean {
   return (c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39);
 }
 
+/** How many letter clusters one syllable can take up (ពុ|ទ្ធ, រា|ស្ត្រ), and how many decide where it ends. */
+const SYLLABLE_CLUSTERS = 3;
+const LOOKAHEAD_CLUSTERS = 4;
+
 function buildUnits(norm: string): Unit[] {
   const units: Unit[] = [];
-  let pendingBreak = false;
+  const parsed = new Map<string, Reading | null>();
+  /** The first syllable of `letters`, or null when it doesn't start at the first letter. */
+  const readSyllable = (letters: string): (Reading & { codaStart?: number; head: string }) | null => {
+    const [syl] = parseSyllables(letters, 1);
+    if (!syl || syl.start !== 0 || !syl.phonetic) return null;
+    return { phonetic: syl.phonetic, mask: computeCharMask(skeletonWord(syl.phonetic)), end: syl.end, codaStart: syl.codaStart, head: syl.onset + syl.vowel };
+  };
+  /** `letters` read as one whole syllable that ends a word, or null when it isn't one. */
+  const readFinal = (letters: string): Reading | null => {
+    let r = parsed.get(letters);
+    if (r === undefined) {
+      const syl = readSyllable(letters);
+      r = syl && syl.end === letters.length ? syl : null;
+      parsed.set(letters, r);
+    }
+    return r;
+  };
+
+  let sentence = 0;
   let i = 0;
   while (i < norm.length) {
     const c = norm.charCodeAt(i);
     if (isKhmerPhoneticChar(c)) {
       const runStart = i;
       while (i < norm.length && isKhmerPhoneticChar(norm.charCodeAt(i))) i++;
-      const run = norm.slice(runStart, i);
-      for (const syl of parseKhmerSyllables(run)) {
-        if (!syl.phonetic) continue;
-        const unit: Unit = {
-          phonetic: syl.phonetic,
-          skeleton: skeletonWord(syl.phonetic),
-          start: runStart + syl.start,
-          end: runStart + syl.end,
-          breakBefore: pendingBreak,
-        };
-        if (syl.codaStart !== undefined && syl.codaStart > syl.start) {
-          const head = syl.onset + syl.vowel;
-          const tailSyllable = parseKhmerSyllables(run.slice(syl.codaStart, syl.end))[0];
-          const tail = tailSyllable?.onset ?? '';
-          if (head && tail) {
-            unit.head = head;
-            unit.headSkeleton = skeletonWord(head);
-            unit.tail = tail;
-            unit.tailSkeleton = skeletonWord(tail);
-            unit.split = runStart + syl.codaStart;
-            const writtenVowel = /[\u17B6-\u17C5]/.test(run.slice(syl.start, syl.codaStart));
-            if (!writtenVowel && tailSyllable?.phonetic) {
-              unit.alt = head + tailSyllable.phonetic;
-              unit.altSkeleton = skeletonWord(unit.alt);
-            }
-          }
-        }
-        units.push(unit);
-        pendingBreak = false;
-      }
+      readRun(runStart, i);
       continue;
     }
     if (isAsciiWordChar(c)) {
@@ -148,15 +152,73 @@ function buildUnits(norm: string): Unit[] {
       while (i < norm.length && isAsciiWordChar(norm.charCodeAt(i))) i++;
       const phonetic = normalizeLatinWord(norm.slice(start, i));
       if (phonetic) {
-        units.push({ phonetic, skeleton: skeletonWord(phonetic), start, end: i, breakBefore: pendingBreak });
-        pendingBreak = false;
+        const reading = { phonetic, mask: computeCharMask(skeletonWord(phonetic)), end: i };
+        units.push({ start, inner: reading, finals: [reading], next: units.length + 1, canStart: true, expected: true, sentence });
       }
       continue;
     }
-    if (SENTENCE_BREAK.has(norm[i]!)) pendingBreak = true;
+    if (SENTENCE_BREAK.has(norm[i]!)) sentence++;
     i++;
   }
   return units;
+
+  function readRun(runStart: number, runEnd: number): void {
+    // Cluster starts, plus the subscripts a syllable can start on inside a word.
+    const ends: number[] = [];
+    const starts: number[] = [];
+    for (let at = runStart; at < runEnd; ) {
+      const cluster = scanCluster(norm, at);
+      if (!cluster) {
+        at++;
+        continue;
+      }
+      starts.push(at);
+      ends.push(Math.min(cluster.nextIndex, runEnd));
+      at = Math.max(at + 1, cluster.nextIndex);
+    }
+    const first = units.length;
+    const indexAt = new Map<number, number>();
+    const add = (start: number, clusterIndex: number, canStart: boolean): number | undefined => {
+      const lookahead = ends[Math.min(ends.length, clusterIndex + LOOKAHEAD_CLUSTERS) - 1]!;
+      const syl = readSyllable(norm.slice(start, lookahead));
+      if (!syl) return undefined;
+      const unit: Unit = {
+        start,
+        inner: { phonetic: syl.phonetic, mask: syl.mask, end: start + syl.end },
+        finals: [],
+        next: -1,
+        canStart,
+        expected: false,
+        sentence,
+      };
+      if (syl.codaStart !== undefined && syl.codaStart > 0 && !/[\u17B6-\u17C5]/.test(norm.slice(start, start + syl.codaStart))) {
+        const tail = parseSyllables(norm.slice(start + syl.codaStart, start + syl.end), 1)[0]?.phonetic;
+        if (tail) unit.alt = { phonetic: syl.head + tail, mask: computeCharMask(skeletonWord(syl.head + tail)), end: unit.inner.end };
+      }
+      for (let k = clusterIndex; k < Math.min(ends.length, clusterIndex + SYLLABLE_CLUSTERS); k++) {
+        const final = readFinal(norm.slice(start, ends[k]!));
+        if (final) unit.finals.push({ ...final, end: ends[k]! });
+      }
+      units.push(unit);
+      return units.length - 1;
+    };
+    for (let k = 0; k < starts.length; k++) {
+      const index = add(starts[k]!, k, true);
+      if (index !== undefined) indexAt.set(starts[k]!, index);
+      // Subscripts inside this cluster, for syllables split at one (អង|្គរ).
+      if (norm.charCodeAt(starts[k]! + 1) === COENG) {
+        const sub = add(starts[k]! + 1, k, false);
+        if (sub !== undefined) indexAt.set(starts[k]! + 1, sub);
+      }
+    }
+    const last = units.length;
+    for (let u = first; u < last; u++) {
+      let at = units[u]!.inner.end;
+      while (at < runEnd && !indexAt.has(at)) at++;
+      units[u]!.next = at < runEnd ? indexAt.get(at)! : last;
+    }
+    for (let u = first; u < last; u = units[u]!.next) units[u]!.expected = true;
+  }
 }
 
 interface Candidate {
@@ -207,19 +269,21 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
   const qBits = q.maskBits;
   const minShared = qBits >= 3 ? Math.max(2, Math.floor(qBits * (1 - Math.min(0.85, threshold * 1.1)))) : qBits >= 2 ? 1 : 0;
 
-  // Reading a syllable's final consonant as part of the next word is a fallback for when
-  // the parser guessed the word boundary wrong; it must win clearly, not by a hair.
-  const SPLIT_PENALTY = 0.03;
-  const consider = (rawPh: string, rawSk: string, start: number, end: number, splits = 0): void => {
+  // Starting a word where the plain split of the text doesn't start a syllable is a fallback
+  // for when that split is wrong; it must win clearly, not by a hair.
+  const SPLIT_PENALTY = 0.045;
+  // The same sounds come up again and again in a text, so each is scored once per query.
+  const scores = new Map<string, number>();
+  const consider = (rawPh: string, mask: number, start: number, end: number, splits = 0): void => {
     if (rawPh.length < minLen || rawPh.length > maxLen) return;
-    if (minShared > 0 && popcount32(computeCharMask(rawSk) & q.mask) < minShared) return;
-    const ph = single(rawPh);
-    let score: number;
-    if (ph === qPh) score = 0.01;
-    else {
+    if (minShared > 0 && popcount32(mask & q.mask) < minShared) return;
+    let score = scores.get(rawPh);
+    if (score === undefined) {
+      const ph = single(rawPh);
       // Judge the whole sound, vowels included. Sharing every consonant is only a
       // small bonus: សម្រាប់ (samrap) and សៀមរាប (siemreap) share s-m-r-p but differ.
-      score = soundDistanceTokens(qTokens, ph, limit);
+      score = ph === qPh ? 0.01 : soundDistanceTokens(qTokens, ph, limit);
+      scores.set(rawPh, score);
     }
     score += splits * SPLIT_PENALTY;
     if (score > limit) return;
@@ -232,41 +296,39 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
     out.push({ start, end, score });
   };
 
-  // Stopping before a syllable's final consonant only makes sense if the query ends in a vowel.
-  const endsInVowel = /[aeiou]$/.test(qPh);
+  // Stop reading on from a place once what was read can't be part of a match any more.
+  const mostCost = limit * (soundWeight(qTokens) * 1.6 + 300);
+  const hopeless = new Map<string, boolean>();
+  const isHopeless = (prefix: string): boolean => {
+    let h = hopeless.get(prefix);
+    if (h === undefined) {
+      h = soundPrefixCost(qTokens, single(prefix)) > mostCost;
+      hopeless.set(prefix, h);
+    }
+    return h;
+  };
 
-  for (let i = 0; i < units.length; i++) {
-    const first = units[i]!;
-    // Start at the whole first syllable, or only at its final consonant.
-    const starts: [string, string, number][] = [[first.phonetic, first.skeleton, first.start]];
-    // Only borrow a final consonant as the start of the word when the query starts with it.
-    if (first.tail && qPh.startsWith(single(first.tail)[0]!)) starts.push([first.tail, first.tailSkeleton!, first.split!]);
-
-    for (const [ph0, sk0, start] of starts) {
-      const startSplit = start === first.start ? 0 : 1;
-      let ph = ph0;
-      let sk = sk0;
-      // Second reading of the same letters, using each syllable's `alt` where it has one.
-      let altPh = !startSplit && first.alt ? first.alt : ph0;
-      let altSk = !startSplit && first.alt ? first.altSkeleton! : sk0;
-      let usesAlt = altPh !== ph0;
-      consider(ph, sk, start, first.end, startSplit);
-      if (usesAlt) consider(altPh, altSk, start, first.end, startSplit);
-      if (!startSplit && first.head && endsInVowel) consider(first.head, first.headSkeleton!, start, first.split!, 1);
-      for (let j = i + 1; j < units.length; j++) {
-        const u = units[j]!;
-        if (u.breakBefore) break;
-        // End before the last syllable's final consonant, or after the whole syllable.
-        if (u.head && endsInVowel) consider(ph + u.head, sk + u.headSkeleton!, start, u.split!, startSplit + 1);
-        ph += u.phonetic;
-        sk += u.skeleton;
-        altPh += u.alt ?? u.phonetic;
-        altSk += u.altSkeleton ?? u.skeleton;
-        usesAlt ||= u.alt !== undefined;
-        if (ph.length > maxLen) break;
-        consider(ph, sk, start, u.end, startSplit);
-        if (usesAlt) consider(altPh, altSk, start, u.end, startSplit);
+  for (const first of units) {
+    if (!first.canStart) continue;
+    const splits = first.expected ? 0 : 1;
+    let ph = '';
+    let mask = 0;
+    let altPh = '';
+    let altMask = 0;
+    let usesAlt = false;
+    for (let u: Unit | undefined = first; u && u.sentence === first.sentence; u = units[u.next]) {
+      for (const f of u.finals) {
+        consider(ph + f.phonetic, mask | f.mask, first.start, f.end, splits);
+        if (usesAlt) consider(altPh + f.phonetic, altMask | f.mask, first.start, f.end, splits);
       }
+      const alt = u.alt ?? u.inner;
+      altPh += alt.phonetic;
+      altMask |= alt.mask;
+      usesAlt ||= u.alt !== undefined;
+      if (u.alt) consider(altPh, altMask, first.start, u.alt.end, splits);
+      ph += u.inner.phonetic;
+      mask |= u.inner.mask;
+      if (ph.length > maxLen || (isHopeless(ph) && (!usesAlt || isHopeless(altPh)))) break;
     }
   }
   return out;
