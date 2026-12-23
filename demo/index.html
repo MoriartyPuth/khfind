@@ -507,12 +507,17 @@ for (const hit of hits) {
             ? "This document's Khmer text looks damaged: vowel signs and subscripts are missing or out of order. Some words will be missed."
             : doc.check === 'empty' ? 'No text could be read from this document.' : '';
           $('vwarn').hidden = !warn; $('vwarn').textContent = warn;
-          const onPage = hits.map((h, i) => [h, i]).filter(([h]) => h.document.id === doc.id && h.page === view.page);
-          body.innerHTML = highlight(doc.pages[view.page] ?? '', onPage.map(([h]) => h)) || '<span style="color:var(--muted)">This page has no text.</span>';
-          body.querySelectorAll('mark').forEach((m, k) => {
-            const idx = onPage[k]?.[1];
-            if (idx !== undefined) { m.dataset.hit = String(idx); if (idx === cur) m.classList.add('cur'); }
-          });
+          // Results may be listed best first, but the page is marked in reading order. Each hit
+          // gets its own mark (highlight() would join two that touch), so it can be clicked.
+          const text = doc.pages[view.page] ?? '';
+          const onPage = hits.map((h, i) => [h, i]).filter(([h]) => h.document.id === doc.id && h.page === view.page).sort(([a], [b]) => a.start - b.start);
+          let html = '';
+          let pos = 0;
+          for (const [h, i] of onPage) {
+            html += `${esc(text.slice(pos, h.start))}<mark data-hit="${i}"${i === cur ? ' class="cur"' : ''}>${esc(text.slice(h.start, h.end))}</mark>`;
+            pos = h.end;
+          }
+          body.innerHTML = html + esc(text.slice(pos)) || '<span style="color:var(--muted)">This page has no text.</span>';
           const mark = body.querySelector('mark.cur');
           body.scrollTop = mark ? Math.max(0, mark.offsetTop - body.clientHeight / 2) : 0;
         }
@@ -560,17 +565,39 @@ for (const hit of hits) {
           const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
           const pages = [''];
           let breaks = 0;
-          for (const p of xml.getElementsByTagNameNS(W, 'p')) {
+          // Word stores a text box inside the paragraph it hangs on, and again in a Fallback
+          // copy for old versions. Read each box once, after its paragraph.
+          const isCopy = (el) => el.localName === 'Fallback' && [...el.parentNode.children].some((c) => c.localName === 'Choice');
+          const isParagraph = (el) => el.namespaceURI === W && el.localName === 'p';
+          function readParagraph(p) {
             let line = '';
-            for (const el of p.getElementsByTagNameNS(W, '*')) {
-              const page = (el.localName === 'br' && el.getAttributeNS(W, 'type') === 'page') || el.localName === 'lastRenderedPageBreak';
-              if (el.localName === 't') line += el.textContent;
-              else if (el.localName === 'tab') line += '\t';
-              else if (el.localName === 'br' && !page) line += '\n';
-              else if (page) { pages[pages.length - 1] += line; line = ''; pages.push(''); breaks++; }
-            }
+            const boxes = [];
+            const walk = (node) => {
+              for (const el of node.children) {
+                if (isCopy(el)) continue;
+                if (isParagraph(el)) { boxes.push(el); continue; }
+                if (el.namespaceURI === W) {
+                  if (el.localName === 'pPr') continue; // settings, such as tab stops
+                  const page = (el.localName === 'br' && el.getAttributeNS(W, 'type') === 'page') || el.localName === 'lastRenderedPageBreak';
+                  if (el.localName === 't') line += el.textContent;
+                  else if (el.localName === 'tab') line += '\t';
+                  else if (el.localName === 'br' && !page) line += '\n';
+                  else if (page) { pages[pages.length - 1] += line; line = ''; pages.push(''); breaks++; }
+                }
+                walk(el);
+              }
+            };
+            walk(p);
             pages[pages.length - 1] += line + '\n';
+            boxes.forEach(readParagraph);
           }
+          const readBlocks = (node) => {
+            for (const el of node.children) {
+              if (isParagraph(el)) readParagraph(el);
+              else if (!isCopy(el)) readBlocks(el);
+            }
+          };
+          readBlocks(xml.documentElement);
           return { pages: pages.filter((p, i) => p.trim() || i === 0), kind: 'docx', unit: breaks ? 'Page' : null };
         }
 
@@ -669,39 +696,76 @@ for (const hit of hits) {
           return { pages: [lines.map((l) => l.replace(/<[^>]+>/g, '')).join('\n')], kind: 'subs' };
         }
 
+        const decodeBytes = (bytes, charset) => { try { return new TextDecoder(charset).decode(bytes); } catch { return new TextDecoder().decode(bytes); } };
+        const base64Bytes = (s) => Uint8Array.from(atob(s.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+        function quotedBytes(s) {
+          const out = [];
+          for (let i = 0; i < s.length; i++) {
+            if (s[i] === '=' && /^[0-9A-F]{2}$/i.test(s.slice(i + 1, i + 3))) { out.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; }
+            else out.push(s.charCodeAt(i) & 0xff);
+          }
+          return new Uint8Array(out);
+        }
         function decodePart(body, headers) {
-          const enc = (/content-transfer-encoding:\s*([\w-]+)/i.exec(headers)?.[1] ?? '').toLowerCase();
+          const enc = (/^content-transfer-encoding:\s*([\w-]+)/im.exec(headers)?.[1] ?? '').toLowerCase();
           const charset = /charset="?([\w-]+)/i.exec(headers)?.[1] ?? 'utf-8';
-          let bytes;
-          if (enc === 'base64') bytes = Uint8Array.from(atob(body.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
-          else if (enc === 'quoted-printable') {
-            const s = body.replace(/=\r?\n/g, '');
-            const out = [];
-            for (let i = 0; i < s.length; i++) {
-              if (s[i] === '=' && /^[0-9A-F]{2}$/i.test(s.slice(i + 1, i + 3))) { out.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; }
-              else out.push(s.charCodeAt(i) & 0xff);
+          if (enc === 'base64') return decodeBytes(base64Bytes(body), charset);
+          if (enc === 'quoted-printable') return decodeBytes(quotedBytes(body.replace(/=\r?\n/g, '')), charset);
+          return body;
+        }
+        /** Email headers write non-English text as =?UTF-8?B?...?=, often in several pieces. */
+        function decodeHeader(value) {
+          return value.replace(/=\?[^?\s]+\?[BQ]\?[^?]*\?=(?:\s*=\?[^?\s]+\?[BQ]\?[^?]*\?=)*/gi, (run) => {
+            try {
+              // Join the bytes before decoding: one letter can be cut across two pieces.
+              const groups = [];
+              for (const [, charset, enc, data] of run.matchAll(/=\?([^?*\s]+)[^?\s]*\?([BQ])\?([^?]*)\?=/gi)) {
+                const bytes = enc.toUpperCase() === 'B' ? base64Bytes(data) : quotedBytes(data.replace(/_/g, ' '));
+                const last = groups[groups.length - 1];
+                if (last?.charset === charset.toLowerCase()) last.bytes.push(...bytes);
+                else groups.push({ charset: charset.toLowerCase(), bytes: [...bytes] });
+              }
+              return groups.map((g) => decodeBytes(new Uint8Array(g.bytes), g.charset)).join('');
+            } catch { return run; }
+          });
+        }
+        /** Headers (long ones joined back onto one line) and body of an email or one of its parts. */
+        function splitEmail(s) {
+          if (/^\r?\n/.test(s)) return ['', s.replace(/^\r?\n/, '')];
+          const i = s.search(/\r?\n\r?\n/);
+          const head = i < 0 ? s : s.slice(0, i);
+          return [head.replace(/\r?\n[ \t]+/g, ' '), i < 0 ? '' : s.slice(i).replace(/^\r?\n\r?\n/, '')];
+        }
+        /** The readable text of an email part, looking inside nested parts and skipping attachments. */
+        function emailText(head, body) {
+          if (/^content-disposition:\s*attachment/im.test(head)) return '';
+          const type = (/^content-type:\s*([\w.+-]+\/[\w.+-]+)/im.exec(head)?.[1] ?? 'text/plain').toLowerCase();
+          const boundary = /^content-type:.*?boundary=(?:"([^"]+)"|([^;\s]+))/im.exec(head)?.slice(1).find(Boolean);
+          if (type.startsWith('multipart/') && boundary) {
+            const parts = [];
+            let part = null;
+            for (const line of body.split(/(?<=\n)/)) {
+              const mark = line.trimEnd();
+              if (mark === `--${boundary}` || mark === `--${boundary}--`) {
+                if (part !== null) parts.push(part);
+                part = '';
+                if (mark.endsWith('--') && mark !== `--${boundary}`) { part = null; break; }
+              } else if (part !== null) part += line;
             }
-            bytes = new Uint8Array(out);
-          } else return body;
-          try { return new TextDecoder(charset).decode(bytes); } catch { return new TextDecoder().decode(bytes); }
+            if (part) parts.push(part);
+            const read = parts.map((p) => { const [h, b] = splitEmail(p); return { html: /^content-type:\s*text\/html/im.test(h), text: emailText(h, b).trim() }; }).filter((p) => p.text);
+            // "alternative" parts say the same thing twice, so take one: plain text if there is some.
+            if (type === 'multipart/alternative') return (read.find((p) => !p.html) ?? read[0])?.text ?? '';
+            return read.map((p) => p.text).join('\n\n');
+          }
+          if (type === 'message/rfc822') return readEmail(body).pages[0];
+          if (type === 'text/html') return htmlToText(new DOMParser().parseFromString(decodePart(body, head), 'text/html').body);
+          return type.startsWith('text/') ? decodePart(body, head) : '';
         }
         function readEmail(raw) {
-          const split = (s) => { const i = s.search(/\r?\n\r?\n/); return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i).replace(/^\r?\n\r?\n/, '')]; };
-          const [head, body] = split(raw);
-          const subject = /^subject:\s*(.+)$/im.exec(head)?.[1]?.trim() ?? '';
-          const boundary = /boundary="?([^";\r\n]+)"?/i.exec(head)?.[1];
-          let text = '';
-          if (boundary) {
-            const parts = body.split(`--${boundary}`).map(split);
-            const plain = parts.find(([h]) => /content-type:\s*text\/plain/i.test(h));
-            const html = parts.find(([h]) => /content-type:\s*text\/html/i.test(h));
-            if (plain) text = decodePart(plain[1], plain[0]);
-            else if (html) text = htmlToText(new DOMParser().parseFromString(decodePart(html[1], html[0]), 'text/html').body);
-          } else {
-            text = decodePart(body, head);
-            if (/content-type:\s*text\/html/i.test(head)) text = htmlToText(new DOMParser().parseFromString(text, 'text/html').body);
-          }
-          return { pages: [`${subject}\n\n${text}`.trim()], kind: 'email', title: subject };
+          const [head, body] = splitEmail(raw);
+          const subject = decodeHeader(/^subject:[ \t]*(.+)$/im.exec(head)?.[1]?.trim() ?? '');
+          return { pages: [`${subject}\n\n${emailText(head, body)}`.trim()], kind: 'email', title: subject };
         }
 
         function readRtf(raw) {
