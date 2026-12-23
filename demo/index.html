@@ -180,6 +180,12 @@
       .rbody pre { white-space: pre-wrap; }
       .rbody mark { cursor: pointer; }
       .rbody mark.cur { background: var(--blue); color: var(--on-blue); }
+      .rword [data-n]::before { content: attr(data-n) ' '; }
+      .rword p[data-n] { font-size: 16px; }
+      .rword sup[data-n]::before { content: attr(data-n); }
+      .rword li > ul, .rword li > ol { margin-bottom: 0; }
+      .rword table.noline td { border-color: transparent; }
+      .rchapter + .rchapter { border-top: 1px solid var(--line); margin-top: 2.5em; padding-top: 2.5em; }
       .rbody.wide { max-width: 1200px; }
       .rpage, .rsheet { margin-bottom: 3em; }
       .rpage:empty::after { content: 'No text on this slide. It may be a picture.'; color: var(--muted); font-size: 16px; }
@@ -802,55 +808,13 @@ for (const hit of hits) {
         const xmlOf = async (zip, path) => { const f = zip.file(path); return f ? new DOMParser().parseFromString(await f.async('string'), 'application/xml') : null; };
         const naturalSort = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
-        async function readDocx(buf) {
-          const zip = await (await zipLib()).loadAsync(buf);
-          const xml = await xmlOf(zip, 'word/document.xml');
-          if (!xml) throw new Error('This .docx has no document text.');
-          const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-          const pages = [''];
-          let breaks = 0;
-          // Word stores a text box inside the paragraph it hangs on, and again in a Fallback
-          // copy for old versions. Read each box once, after its paragraph.
-          const isCopy = (el) => el.localName === 'Fallback' && [...el.parentNode.children].some((c) => c.localName === 'Choice');
-          const isParagraph = (el) => el.namespaceURI === W && el.localName === 'p';
-          function readParagraph(p) {
-            let line = '';
-            const boxes = [];
-            const walk = (node) => {
-              for (const el of node.children) {
-                if (isCopy(el)) continue;
-                if (isParagraph(el)) { boxes.push(el); continue; }
-                if (el.namespaceURI === W) {
-                  if (el.localName === 'pPr') continue; // settings, such as tab stops
-                  const page = (el.localName === 'br' && el.getAttributeNS(W, 'type') === 'page') || el.localName === 'lastRenderedPageBreak';
-                  if (el.localName === 't') line += el.textContent;
-                  else if (el.localName === 'tab') line += '\t';
-                  else if (el.localName === 'br' && !page) line += '\n';
-                  else if (page) { pages[pages.length - 1] += line; line = ''; pages.push(''); breaks++; }
-                }
-                walk(el);
-              }
-            };
-            walk(p);
-            pages[pages.length - 1] += line + '\n';
-            boxes.forEach(readParagraph);
-          }
-          const readBlocks = (node) => {
-            for (const el of node.children) {
-              if (isParagraph(el)) readParagraph(el);
-              else if (!isCopy(el)) readBlocks(el);
-            }
-          };
-          readBlocks(xml.documentElement);
-          return { pages: pages.filter((p, i) => p.trim() || i === 0), kind: 'docx', unit: breaks ? 'Page' : null };
-        }
-
         /* Office files: elements are looked up by name only, since "strict" files use other namespaces. */
         const kids = (el, name) => (el ? [...el.children].filter((c) => c.localName === name) : []);
         const kid = (el, ...path) => path.reduce((at, name) => kids(at, name)[0], el);
         const inside = (el, name) => (el ? [...el.getElementsByTagNameNS('*', name)] : []);
         /** An attribute that names a linked part, such as r:id (a plain id is something else). */
         const refOf = (el, name = 'id') => [...(el?.attributes ?? [])].find((a) => a.localName === name && a.namespaceURI)?.value;
+        const attrOf = (el, name) => [...(el?.attributes ?? [])].find((a) => a.localName === name)?.value ?? null;
         const isOn = (v) => v === '1' || v === 'true';
         const make = (tag, ...content) => { const el = document.createElement(tag); el.append(...content.filter((c) => c != null)); return el; };
         /** The parts a file part links to: id -> { path, type }. */
@@ -868,6 +832,309 @@ for (const hit of hits) {
         function richDoc(sections, kind, unit, hidden) {
           const shown = sections.length ? sections : [{ el: make('div'), name: `${unit} 1` }];
           return { pages: shown.map((s) => readingText(s.el).text.trimEnd()), rich: shown.map((s) => s.el), names: shown.map((s) => s.name), kind, unit, hidden };
+        }
+
+        async function readDocx(buf) {
+          const zip = await (await zipLib()).loadAsync(buf);
+          const main = linkTo(await linksOf(zip, ''), 'officeDocument') ?? 'word/document.xml';
+          const xml = await xmlOf(zip, main);
+          if (!xml) throw new Error('This .docx has no document text.');
+          const links = await linksOf(zip, main);
+          const val = (el, ...path) => (kid(el, ...path) ? attrOf(kid(el, ...path), 'val') : null);
+          const on = (el, name) => { const f = kid(el, name); return !!f && !['0', 'false', 'off'].includes(attrOf(f, 'val')); };
+
+          // Styles, each with what it takes from the style it is based on.
+          const styles = new Map();
+          let normal = null;
+          for (const s of inside(await xmlOf(zip, linkTo(links, 'styles') ?? ''), 'style')) {
+            styles.set(attrOf(s, 'styleId'), s);
+            if (attrOf(s, 'type') === 'paragraph' && isOn(attrOf(s, 'default'))) normal = attrOf(s, 'styleId');
+          }
+          const looks = new Map();
+          const lookOf = (id, depth = 0) => {
+            if (looks.has(id)) return looks.get(id);
+            const s = styles.get(id);
+            if (!s || depth > 20) return {};
+            const base = lookOf(val(s, 'basedOn'), depth + 1);
+            const name = (val(s, 'name') ?? '').toLowerCase();
+            const outline = val(s, 'pPr', 'outlineLvl');
+            const look = {
+              // Built-in styles keep their English name in every language of Word.
+              heading: name === 'title' ? 1 : /^heading (\d)$/.test(name) ? +name.slice(8) + 1 : outline !== null ? (+outline < 9 ? +outline + 2 : 0) : base.heading,
+              num: { ...base.num, ...numOf(kid(s, 'pPr')) },
+              align: val(s, 'pPr', 'jc') ?? base.align,
+            };
+            // A numbered style may name only its list: the list then says which level is for that style.
+            if (look.num.id && numOf(kid(s, 'pPr')).level === undefined) {
+              const level = [...(lists.get(look.num.id)?.levels ?? [])].find(([, l]) => val(l, 'pStyle') === id)?.[0];
+              if (level !== undefined) look.num.level = level;
+            }
+            looks.set(id, look);
+            return look;
+          };
+          const numOf = (pPr) => {
+            const n = kid(pPr, 'numPr');
+            const out = {};
+            if (val(n, 'numId') !== null) out.id = val(n, 'numId');
+            if (val(n, 'ilvl') !== null) out.level = +val(n, 'ilvl');
+            return out;
+          };
+
+          // Lists: Word stores only "level 2 of list 5", so the numbers are counted here.
+          const numbering = await xmlOf(zip, linkTo(links, 'numbering') ?? '');
+          const plans = new Map(inside(numbering, 'abstractNum').map((a) => [attrOf(a, 'abstractNumId'), a]));
+          const lists = new Map(inside(numbering, 'num').map((n) => {
+            const plan = val(n, 'abstractNumId');
+            const levels = new Map(kids(plans.get(plan), 'lvl').map((l) => [+attrOf(l, 'ilvl'), l]));
+            const restart = new Map();
+            for (const o of kids(n, 'lvlOverride')) {
+              if (kid(o, 'lvl')) levels.set(+attrOf(o, 'ilvl'), kid(o, 'lvl'));
+              if (val(o, 'startOverride') !== null) restart.set(+attrOf(o, 'ilvl'), +val(o, 'startOverride'));
+            }
+            return [attrOf(n, 'numId'), { plan, levels, restart }];
+          }));
+          const counts = new Map(); // list plan -> the current number at each level
+          const begun = new Set();
+          /** The label Word shows before a list item, or null when the paragraph isn't in a list. */
+          const labelOf = ({ id, level = 0 }) => {
+            const list = id && id !== '0' ? lists.get(id) : null;
+            const lvl = list?.levels.get(level);
+            if (!lvl) return null;
+            const kind = val(lvl, 'numFmt') ?? 'decimal';
+            const pattern = val(lvl, 'lvlText') ?? '';
+            if (kind === 'bullet') return { level, bullet: true, text: '' };
+            if (!counts.has(list.plan)) counts.set(list.plan, []);
+            const at = counts.get(list.plan);
+            const startOf = (k) => +(val(list.levels.get(k), 'start') ?? 1);
+            if (list.restart.has(level) && !begun.has(`${id},${level}`)) at[level] = list.restart.get(level) - 1;
+            begun.add(`${id},${level}`);
+            at[level] = (at[level] ?? startOf(level) - 1) + 1;
+            at.length = level + 1;
+            const text = pattern.replace(/%(\d)/g, (_, d) => {
+              const k = +d - 1;
+              return countIn(at[k] ?? startOf(k), k === level ? kind : on(lvl, 'isLgl') ? 'decimal' : val(list.levels.get(k), 'numFmt'));
+            });
+            return { level, bullet: false, text: kind === 'none' ? '' : text };
+          };
+
+          const notes = [];
+          const noteText = new Map();
+          for (const kind of ['footnote', 'endnote']) {
+            for (const n of inside(await xmlOf(zip, linkTo(links, `${kind}s`) ?? ''), kind)) noteText.set(`${kind} ${attrOf(n, 'id')}`, n);
+          }
+
+          // Word marks where each page began when it last saved. Those marks include the breaks people
+          // typed, so typed ones only count in files without marks.
+          const marked = inside(xml, 'lastRenderedPageBreak').length > 0;
+          let pageBreaks = 0;
+          /** One paragraph: its text with formatting, and any text boxes that hang on it. */
+          function readInline(p) {
+            const boxes = [];
+            const before = pageBreaks;
+            let early = 0; // page breaks before the paragraph's first letter
+            const root = make('span');
+            const walk = (from, to, look) => {
+              for (const el of from.children) {
+                const name = el.localName;
+                if (name === 'pPr' || name === 'rPr' || name === 'del' || name === 'moveFrom' || name === 'Fallback') continue;
+                if (name === 'txbxContent') { boxes.push(el); continue; }
+                if (name === 'r') {
+                  const f = kid(el, 'rPr');
+                  if (on(f, 'vanish')) continue; // hidden text
+                  const place = val(f, 'vertAlign');
+                  // Khmer letters follow Word's separate "complex script" bold and italic.
+                  const wrap = [(on(f, 'b') || on(f, 'bCs')) && 'b', (on(f, 'i') || on(f, 'iCs')) && 'i', place === 'superscript' && 'sup', place === 'subscript' && 'sub'].filter(Boolean);
+                  walk(el, to, wrap);
+                } else if (name === 't') {
+                  if (!el.textContent) continue;
+                  // Word cuts text into many runs; runs that look the same are joined again.
+                  const key = look?.join(' ') ?? '';
+                  const last = to.lastChild;
+                  if (last && last.look === key) last.deepest.append(el.textContent);
+                  else {
+                    let deepest = document.createTextNode(el.textContent);
+                    let piece = deepest;
+                    if (look?.length) {
+                      deepest = make(look[look.length - 1], el.textContent);
+                      piece = look.slice(0, -1).reduceRight((inner, tag) => make(tag, inner), deepest);
+                    } else { piece = deepest = make('span', el.textContent); }
+                    piece.look = key;
+                    piece.deepest = deepest;
+                    to.append(piece);
+                  }
+                } else if (name === 'tab' || name === 'ptab') to.append('\t');
+                else if (name === 'noBreakHyphen') to.append('-');
+                else if (name === 'lastRenderedPageBreak' || (name === 'br' && attrOf(el, 'type') === 'page')) {
+                  if (marked && name === 'br') continue;
+                  pageBreaks++;
+                  if (!root.textContent.trim()) early++;
+                } else if (name === 'br' || name === 'cr') to.append(make('br'));
+                else if (name === 'hyperlink') {
+                  const href = webAddress(outside.get(refOf(el)) ?? '');
+                  if (!href) { walk(el, to, look); continue; }
+                  const a = make('a');
+                  a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                  walk(el, a, look);
+                  to.append(a);
+                } else if (name === 'footnoteReference' || name === 'endnoteReference') {
+                  const note = noteText.get(`${name.replace('Reference', '')} ${attrOf(el, 'id')}`);
+                  if (!note) continue;
+                  notes.push(note);
+                  const mark = make('sup');
+                  mark.dataset.n = String(notes.length);
+                  to.append(mark);
+                } else walk(el, to, look);
+              }
+            };
+            walk(p, root, null);
+            root.querySelectorAll('span').forEach((s) => s.replaceWith(...s.childNodes));
+            root.normalize();
+            while (root.firstChild?.nodeName === 'BR') root.firstChild.remove();
+            while (root.lastChild?.nodeName === 'BR') root.lastChild.remove();
+            return { content: [...root.childNodes], filled: !!root.textContent.trim(), boxes, early, breaks: pageBreaks - before };
+          }
+
+          /** Everything in a body, table cell, text box or note. `turnPage(n)` hears about page breaks. */
+          function readBlocks(root, turnPage = null) {
+            const first = [];
+            let out = first;
+            let list = [];
+            const add = (el) => { list = []; out.push(el); };
+            const pages = (n) => { if (n && turnPage) { list = []; out = turnPage(n); } };
+            const each = (parent) => {
+              for (let el of parent.children) {
+                if (el.localName === 'p') {
+                  const { content, filled, boxes, early, breaks } = readInline(el);
+                  pages(early);
+                  const pPr = kid(el, 'pPr');
+                  const look = lookOf(val(pPr, 'pStyle') ?? normal);
+                  // An empty numbered paragraph still uses up a number.
+                  const label = labelOf({ ...look.num, ...numOf(pPr) });
+                  if (filled) {
+                    const centred = (val(pPr, 'jc') ?? look.align) === 'center';
+                    const outline = val(pPr, 'outlineLvl');
+                    const heading = outline !== null ? (+outline < 9 ? +outline + 2 : 0) : look.heading;
+                    if (heading) {
+                      const h = make(`h${Math.min(heading, 6)}`, ...content);
+                      if (label?.text) h.dataset.n = label.text;
+                      if (centred) h.style.textAlign = 'center';
+                      add(h);
+                    } else if (label) {
+                      const li = make('li', ...content);
+                      if (!label.bullet) li.style.listStyleType = JSON.stringify(`${label.text} `);
+                      addToList(out, list, label.level, label.bullet ? 'UL' : 'OL', li);
+                    } else {
+                      const block = make('p', ...content);
+                      if (centred) block.style.textAlign = 'center';
+                      add(block);
+                    }
+                  }
+                  for (const box of boxes) { const inBox = readBlocks(box); if (inBox.length) add(make('div', ...inBox)); }
+                  pages(breaks - early);
+                } else if (el.localName === 'tbl') {
+                  const before = pageBreaks;
+                  const table = readTable(el);
+                  if (table.textContent.trim()) add(table);
+                  pages(pageBreaks - before);
+                } else if (el.localName === 'AlternateContent') { if (el.firstElementChild) each(el.firstElementChild); }
+                else if (!['del', 'moveFrom', 'sectPr', 'sdtPr', 'sdtEndPr'].includes(el.localName)) each(el);
+              }
+            };
+            each(root);
+            return first;
+          }
+
+          function readTable(tbl) {
+            const table = make('table');
+            const open = new Map(); // column -> the cell that is still growing downwards
+            // Rows and cells can sit inside content controls and tracked changes.
+            const parts = (el, name) => [...el.children].flatMap((c) => (c.localName === name ? [c] : ['sdt', 'sdtContent', 'ins', 'customXml'].includes(c.localName) ? parts(c, name) : []));
+            for (const tr of parts(tbl, 'tr')) {
+              const row = make('tr');
+              const head = on(kid(tr, 'trPr'), 'tblHeader');
+              let column = +(val(tr, 'trPr', 'gridBefore') ?? 0);
+              if (column) { const gap = make('td'); gap.colSpan = column; row.append(gap); }
+              for (const tc of parts(tr, 'tc')) {
+                const f = kid(tc, 'tcPr');
+                const span = +(val(f, 'gridSpan') ?? 1);
+                const merge = kid(f, 'vMerge');
+                const joined = merge && attrOf(merge, 'val') !== 'restart' ? open.get(column) : null;
+                if (joined) joined.rowSpan++;
+                else {
+                  const blocks = readBlocks(tc);
+                  // Plain paragraphs become lines, which keeps a table compact.
+                  const lines = blocks.every((b) => b.nodeName === 'P');
+                  const td = make(head ? 'th' : 'td', ...(lines ? blocks.flatMap((b, i) => [...(i ? [make('br')] : []), ...b.childNodes]) : blocks));
+                  if (lines && blocks[0]?.style.textAlign) td.style.textAlign = 'center';
+                  if (span > 1) td.colSpan = span;
+                  if (merge) open.set(column, td); else open.delete(column);
+                  row.append(td);
+                }
+                column += span;
+              }
+              table.append(row);
+            }
+            // Letterheads and forms use tables without lines just to place text side by side.
+            const lined = (b) => !!b && [...b.children].some((c) => !['nil', 'none', null].includes(attrOf(c, 'val')));
+            const f = kid(tbl, 'tblPr');
+            const styleLined = (id, depth = 0) => {
+              const s = id && depth < 20 ? styles.get(id) : null;
+              return !!s && ([...inside(s, 'tblBorders'), ...inside(s, 'tcBorders')].some(lined) || styleLined(val(s, 'basedOn'), depth + 1));
+            };
+            const own = kid(f, 'tblBorders');
+            if (!(own ? lined(own) : styleLined(val(f, 'tblStyle'))) && !inside(tbl, 'tcBorders').some(lined)) table.className = 'noline';
+            return table;
+          }
+
+          const outside = new Map(inside(await xmlOf(zip, main.replace(/([^/]+)$/, '_rels/$1.rels')), 'Relationship').filter((r) => r.getAttribute('TargetMode') === 'External').map((r) => [r.getAttribute('Id'), r.getAttribute('Target')]));
+          let page = 1;
+          const sections = [{ page, blocks: [] }];
+          sections[0].blocks = readBlocks(kid(xml.documentElement, 'body'), (n) => {
+            page += n;
+            sections.push({ page, blocks: [] });
+            return sections.at(-1).blocks;
+          });
+          if (notes.length) {
+            const texts = notes.map((note, i) => {
+              const text = make('p', ...readBlocks(note).flatMap((b, k) => [...(k ? [make('br')] : []), ...b.childNodes]));
+              text.dataset.n = String(i + 1);
+              return text;
+            });
+            sections.at(-1).blocks.push(make('h4', 'Notes'), ...texts);
+          }
+          const shown = sections.map((s) => ({ el: make('div', ...s.blocks), name: `Page ${s.page}` })).filter((s) => s.el.textContent.trim());
+          for (const { el } of shown) el.className = 'rword';
+          const doc = richDoc(shown, 'docx', 'Page', '');
+          // Without page breaks in the file there is no telling which page anything is on.
+          return page > 1 ? doc : { ...doc, unit: null, names: null };
+        }
+
+        /** Number `n` in the style a list uses: 3 is c, C, iii or III. */
+        function countIn(n, kind) {
+          const letters = () => (n > 0 ? String.fromCharCode(97 + ((n - 1) % 26)).repeat(Math.ceil(n / 26)) : String(n));
+          const roman = () => {
+            let left = n;
+            return [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]
+              .map(([size, mark]) => { const times = Math.floor(left / size); left -= times * size; return mark.repeat(times); }).join('');
+          };
+          if (kind === 'lowerLetter') return letters();
+          if (kind === 'upperLetter') return letters().toUpperCase();
+          if (kind === 'lowerRoman') return roman();
+          if (kind === 'upperRoman') return roman().toUpperCase();
+          if (kind === 'decimalZero') return String(n).padStart(2, '0');
+          return kind === 'none' ? '' : String(n);
+        }
+        /** Puts `li` in the list at `level`. `open` holds the lists we are inside, outermost first. */
+        function addToList(out, open, level, tag, li) {
+          const at = Math.min(level, open.length);
+          open.length = Math.min(open.length, at + 1);
+          if (open[at] && open[at].nodeName !== tag) open.length = at;
+          if (!open[at]) {
+            const list = make(tag);
+            if (at) open[at - 1].lastElementChild.append(list); else out.push(list);
+            open.push(list);
+          }
+          open[at].append(li);
         }
 
         async function readPptx(buf) {
@@ -1011,23 +1278,14 @@ for (const hit of hits) {
         /** `listed`: a slide's main text, which PowerPoint shows as bullets unless told not to. */
         function readParagraphs(body, listed) {
           const out = [];
-          let open = []; // the lists we are inside, outermost first
+          let open = [];
           const all = kids(body, 'p').map((p) => ({ p, runs: readRuns(p) })).filter(({ runs }) => runs.some((r) => (r.textContent ?? r).trim()));
           for (const { p, runs } of all) {
             const look = kid(p, 'pPr');
             const numbered = !!kid(look, 'buAutoNum');
             const bullet = numbered || !!kid(look, 'buChar') || !!kid(look, 'buBlip') || (listed && all.length > 1 && !kid(look, 'buNone'));
             if (!bullet) { open = []; out.push(make('p', ...runs)); continue; }
-            const level = Math.min(+(look?.getAttribute('lvl') ?? 0), open.length);
-            open.length = Math.min(open.length, level + 1);
-            const tag = numbered ? 'OL' : 'UL';
-            if (open[level] && open[level].nodeName !== tag) open.length = level;
-            if (!open[level]) {
-              const list = make(tag);
-              if (level) open[level - 1].lastElementChild.append(list); else out.push(list);
-              open.push(list);
-            }
-            open[level].append(make('li', ...runs));
+            addToList(out, open, +(look?.getAttribute('lvl') ?? 0), numbered ? 'OL' : 'UL', make('li', ...runs));
           }
           return out;
         }
@@ -1309,23 +1567,46 @@ for (const hit of hits) {
 
         async function readEpub(buf) {
           const zip = await (await zipLib()).loadAsync(buf);
-          const container = await xmlOf(zip, 'META-INF/container.xml');
-          const opfPath = container?.getElementsByTagName('rootfile')[0]?.getAttribute('full-path');
-          if (!opfPath) throw new Error('This EPUB has no table of contents.');
-          const opf = await xmlOf(zip, opfPath);
-          const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
-          const manifest = Object.fromEntries([...opf.getElementsByTagName('item')].map((it) => [it.getAttribute('id'), it.getAttribute('href')]));
-          const pages = [];
-          for (const ref of opf.getElementsByTagName('itemref')) {
-            const href = manifest[ref.getAttribute('idref')];
-            const file = href && zip.file(base + decodeURIComponent(href));
-            if (!file) continue;
-            const html = new DOMParser().parseFromString(await file.async('string'), 'text/html');
-            const text = htmlToText(html.body);
-            if (text.trim()) pages.push(text);
+          const opfPath = inside(await xmlOf(zip, 'META-INF/container.xml'), 'rootfile')[0]?.getAttribute('full-path');
+          const opf = opfPath && (await xmlOf(zip, opfPath));
+          if (!opf) throw new Error('This EPUB has no table of contents.');
+          const locked = inside(await xmlOf(zip, 'META-INF/encryption.xml'), 'CipherReference').some((c) => /\.x?html?$/i.test(c.getAttribute('URI') ?? ''));
+          if (locked) throw new Error('This EPUB is copy-protected, so its text can\'t be read.');
+          const resolve = (href, from) => { try { return decodeURIComponent(new URL(href, `http://x/${from}`).pathname.slice(1)); } catch { return ''; } };
+          // EPUB pages are XHTML. Read as plain HTML, a tag like <title/> would swallow the whole page.
+          const pageOf = async (path) => {
+            const file = zip.file(path);
+            if (!file) return null;
+            const text = await file.async('string');
+            const strict = new DOMParser().parseFromString(text, 'application/xhtml+xml');
+            const page = inside(strict, 'parsererror').length ? new DOMParser().parseFromString(text.replace(/<(title|script|style|a|p|div|span)\b([^>]*)\/>/gi, '<$1$2></$1>'), 'text/html') : strict;
+            return inside(page, 'body')[0] ?? null;
+          };
+          const items = new Map(inside(opf, 'item').map((it) => [it.getAttribute('id'), { path: resolve(it.getAttribute('href'), opfPath), about: `${it.getAttribute('properties') ?? ''} ${it.getAttribute('media-type') ?? ''}` }]));
+
+          // Chapter names from the book's own contents page (EPUB 3 "nav", or the older "ncx").
+          const names = new Map();
+          const nameIt = (href, from, text) => {
+            const path = href && resolve(href, from);
+            const name = text?.replace(/\s+/g, ' ').trim();
+            if (path && name && !names.has(path)) names.set(path, name);
+          };
+          const nav = [...items.values()].find((it) => /\bnav\b/.test(it.about));
+          const ncx = [...items.values()].find((it) => /dtbncx/.test(it.about));
+          if (nav) for (const a of inside(await pageOf(nav.path), 'a')) nameIt(a.getAttribute('href'), nav.path, a.textContent);
+          if (ncx) for (const p of inside(await xmlOf(zip, ncx.path), 'navPoint')) nameIt(kid(p, 'content')?.getAttribute('src'), ncx.path, kid(p, 'navLabel')?.textContent);
+
+          const sections = [];
+          for (const ref of inside(opf, 'itemref')) {
+            const path = items.get(ref.getAttribute('idref'))?.path;
+            const body = path && (await pageOf(path));
+            if (!body) continue;
+            const el = safeCopy(body, null);
+            if (!el.textContent.trim()) continue;
+            el.className = 'rchapter';
+            sections.push({ el, name: names.get(path) ?? `Chapter ${sections.length + 1}` });
           }
-          const title = opf.getElementsByTagName('dc:title')[0]?.textContent;
-          return { pages: pages.length ? pages : [''], kind: 'epub', unit: 'Chapter', title };
+          return richDoc(sections, 'epub', 'Chapter', '');
         }
 
         /** Block-aware text from HTML, so paragraphs stay on their own lines. */
