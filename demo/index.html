@@ -151,6 +151,37 @@
       .vbody mark.cur { background: var(--blue); color: var(--on-blue); }
       .warn { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--line); }
 
+      /* Reader: one document, full screen, with the search bar always in reach */
+      .reader { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); }
+      .reader[open] { display: flex; flex-direction: column; }
+      .rbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px max(2vw, 12px); border-bottom: 1px solid var(--line); }
+      .rbar .rname { flex: 1 1 0; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rfind { flex: 0 1 440px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
+      .rfind:focus-within { border-color: var(--blue); }
+      .rfind input { flex: 1; border: 0; background: transparent; padding: 8px 0; font-size: 16px; }
+      .rfind input:focus-visible { outline: none; }
+      .rfind output { color: var(--muted); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .rbtn { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; min-width: 40px; height: 40px; padding: 0 10px; white-space: nowrap; }
+      .rbtn:hover:enabled { background: var(--soft); }
+      .rbtn:disabled { opacity: 0.4; cursor: default; }
+      .rscroll { flex: 1; overflow-y: auto; }
+      .rbody { max-width: 720px; margin: 0 auto; padding: 28px 20px 30vh; font-size: 18px; line-height: 1.95; overflow-wrap: anywhere; }
+      .rbody h1, .rbody h2, .rbody h3, .rbody h4, .rbody h5, .rbody h6 { font-weight: 600; line-height: 1.5; margin: 1.5em 0 0.5em; font-size: 19px; }
+      .rbody h1 { font-size: 30px; margin-top: 0; }
+      .rbody h2 { font-size: 24px; }
+      .rbody h3 { font-size: 21px; }
+      .rbody p, .rbody ul, .rbody ol, .rbody dl, .rbody table, .rbody pre { margin: 0 0 1.1em; }
+      .rbody figure { margin: 1.4em 0; }
+      .rbody figcaption { color: var(--muted); font-size: 15px; }
+      .rbody blockquote { margin: 1.2em 0; padding-left: 16px; border-left: 3px solid var(--line); color: var(--muted); }
+      .rbody table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 16px; }
+      .rbody th, .rbody td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+      .rbody pre { white-space: pre-wrap; }
+      .rbody mark { cursor: pointer; }
+      .rbody mark.cur { background: var(--blue); color: var(--on-blue); }
+      .rplain { white-space: pre-wrap; margin-bottom: 2em; }
+      .rplain[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); margin-bottom: 0.8em; }
+
       /* How it works */
       .narrow { max-width: 880px; margin: 0 auto; }
       .steps { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; margin: 18px 0 22px; align-items: baseline; }
@@ -187,6 +218,8 @@
         .hdr-actions { order: 1; }
         .spacer { display: none; }
         .row2 { flex-wrap: wrap; }
+        .rbar { flex-wrap: wrap; }
+        .rfind { order: 3; flex: 1 1 100%; }
       }
     </style>
   </head>
@@ -243,7 +276,7 @@
                 <input class="field" id="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" />
                 <button class="btn" id="url-go" type="button">Import</button>
               </div>
-              <p class="hint">The page is fetched through this site's reader and the article text is kept; menus and ads are dropped. Try <button type="button" class="linkbtn" id="url-example" style="padding: 0; color: var(--blue)">ភ្នំពេញ on Khmer Wikipedia</button>.</p>
+              <p class="hint">The page is fetched through this site's reader and the article opens for you to read and search; menus, ads and pictures are dropped. Try <button type="button" class="linkbtn" id="url-example" style="padding: 0; color: var(--blue)">ភ្នំពេញ on Khmer Wikipedia</button>.</p>
             </div>
             <div class="pane" style="padding-top: 0"><div class="progress" id="progress" role="status" hidden></div></div>
           </div>
@@ -272,7 +305,7 @@
         <div class="results">
           <div class="card"><ul class="hits" id="hits" aria-live="polite"></ul></div>
           <div class="card viewer">
-            <div class="vhead"><span class="vname" id="vname"></span><span class="vtools"><button class="linkbtn" id="copy-clean" type="button">Copy cleaned text</button><select id="vpage" aria-label="Page"></select></span></div>
+            <div class="vhead"><span class="vname" id="vname"></span><span class="vtools"><button class="linkbtn" id="open-reader" type="button">Read full screen</button><button class="linkbtn" id="copy-clean" type="button">Copy cleaned text</button><select id="vpage" aria-label="Page"></select></span></div>
             <div class="warn" id="vwarn" hidden></div>
             <div class="vbody" id="vbody"></div>
           </div>
@@ -311,6 +344,20 @@ for (const hit of hits) {
         </div>
       </section>
     </main>
+
+    <dialog class="reader" id="reader" aria-label="Reader">
+      <div class="rbar">
+        <button class="rbtn" id="r-close" type="button">← Back</button>
+        <span class="rname" id="r-name"></span>
+        <div class="rfind">
+          <input id="r-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search this article by sound" aria-label="Search this document" />
+          <output id="r-count" aria-live="polite"></output>
+        </div>
+        <button class="rbtn" id="r-prev" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
+        <button class="rbtn" id="r-next" type="button" aria-label="Next match" title="Next match (Enter)">↓</button>
+      </div>
+      <div class="rscroll" id="r-scroll" tabindex="-1"><article class="rbody" id="r-body"></article></div>
+    </dialog>
 
     <footer>
       <div class="wrap">khmer-fuzzy is an open-source, zero-dependency TypeScript library for searching Khmer by sound. Files and pasted text stay in your browser; web links are fetched through this site's reader. <a href="https://github.com/MoriartyPuth/khmer-fuzzy">Source and docs on GitHub</a>, MIT licence.</div>
@@ -498,6 +545,7 @@ for (const hit of hits) {
           const doc = docs.find((d) => d.id === view.docId);
           const body = $('vbody');
           $('copy-clean').hidden = !doc;
+          $('open-reader').hidden = !doc;
           if (!doc) { $('vname').textContent = ''; $('vpage').innerHTML = ''; $('vpage').hidden = true; $('vwarn').hidden = true; body.innerHTML = '<span style="color:var(--muted)">Pick a result to see it in its page.</span>'; return; }
           $('vname').textContent = doc.name;
           $('vpage').hidden = doc.pages.length < 2;
@@ -546,6 +594,173 @@ for (const hit of hits) {
         $('q-clear').addEventListener('click', () => { q.value = ''; q.focus(); runSearch(); });
         $('tol').addEventListener('input', (e) => { tol = Number(e.target.value); $('tol-out').textContent = tol.toFixed(2); runSearch(); });
         chips($('presets'), [['phnom penh', 'Khmerglish'], ['pnom pen', 'misspelt'], ['phsar thmey', ''], ['kampot', ''], ['siem reap', ''], ['makara', ''], ['orkun', ''], ['bon om touk', 'festival']], (v) => { q.value = v; runSearch(); });
+
+        /* ---------- Reader ---------- */
+        // The article stays in place while people search; only the marks around words change.
+        let reading = null; // { doc, sections, hits, cur }
+        const BLOCKS = new Set(['ADDRESS', 'BLOCKQUOTE', 'DD', 'DIV', 'DL', 'DT', 'FIGCAPTION', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'HR', 'LI', 'OL', 'P', 'PRE', 'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'UL', 'CAPTION']);
+        const SPACED = new Set(['BLOCKQUOTE', 'DL', 'FIGURE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'OL', 'P', 'PRE', 'TABLE', 'UL']);
+
+        /** The text of a page as people read it, and where each piece of it sits in the page. */
+        function readingText(root) {
+          let text = '';
+          const nodes = [];
+          const endLine = (n) => { while (text && !text.endsWith('\n'.repeat(n))) text += '\n'; };
+          const walk = (el) => {
+            for (const c of el.childNodes) {
+              if (c.nodeType === Node.TEXT_NODE) {
+                if (!c.data.trim() && (!text || text.endsWith('\n'))) continue;
+                nodes.push({ node: c, start: text.length });
+                text += c.data;
+              } else if (c.nodeName === 'BR') text += '\n';
+              else if (BLOCKS.has(c.nodeName)) { endLine(1); walk(c); endLine(SPACED.has(c.nodeName) ? 2 : 1); }
+              else walk(c);
+            }
+          };
+          walk(root);
+          return { text, nodes };
+        }
+
+        const KEEP = new Set([...BLOCKS, 'A', 'B', 'BR', 'CODE', 'EM', 'I', 'S', 'SMALL', 'STRONG', 'SUB', 'SUP', 'U']);
+        const DROP = new Set(['AUDIO', 'BUTTON', 'CANVAS', 'EMBED', 'FORM', 'HEAD', 'IFRAME', 'IMG', 'INPUT', 'LINK', 'MATH', 'META', 'NOSCRIPT', 'OBJECT', 'SCRIPT', 'SELECT', 'STYLE', 'SVG', 'TEMPLATE', 'TEXTAREA', 'TITLE', 'VIDEO']);
+        const AS_DIV = new Set(['ARTICLE', 'ASIDE', 'DETAILS', 'FOOTER', 'HEADER', 'MAIN', 'NAV', 'SECTION', 'SUMMARY']);
+        const webAddress = (raw, base) => {
+          try { const u = new URL(raw, base ?? undefined); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; }
+        };
+        /**
+         * A copy of a web page's content that is safe to show here. Every element is made new
+         * from the list above, with no attributes but the few set below, so scripts, styles and
+         * event handlers from the other site never reach this page.
+         */
+        function safeCopy(source, base) {
+          const root = document.createElement('div');
+          const copy = (from, to, pre) => {
+            for (const n of from.childNodes) {
+              if (n.nodeType === Node.TEXT_NODE) { to.append(pre ? n.data : n.data.replace(/[ \t\r\n\f]+/g, ' ')); continue; }
+              if (n.nodeType !== Node.ELEMENT_NODE) continue;
+              const tag = n.nodeName.toUpperCase();
+              if (DROP.has(tag) || n.hasAttribute('hidden') || /display\s*:\s*none/i.test(n.getAttribute('style') ?? '')) continue;
+              if (!KEEP.has(tag) && !AS_DIV.has(tag)) { copy(n, to, pre); continue; }
+              const el = document.createElement(AS_DIV.has(tag) ? 'div' : tag);
+              if (tag === 'A') {
+                const href = n.getAttribute('href');
+                const to = href && !href.startsWith('#') ? webAddress(href, base) : null;
+                if (to) { el.href = to; el.target = '_blank'; el.rel = 'noopener noreferrer'; }
+              } else if (tag === 'TD' || tag === 'TH') {
+                for (const a of ['colspan', 'rowspan']) { const v = Number(n.getAttribute(a)); if (v > 1 && v <= 100) el.setAttribute(a, String(v)); }
+              }
+              copy(n, el, pre || tag === 'PRE');
+              // Leave out what held only a picture, so it doesn't become a gap.
+              if (el.textContent.trim() || tag === 'BR' || tag === 'HR' || tag === 'TD' || tag === 'TH') to.append(el);
+            }
+          };
+          copy(source, root, false);
+          root.normalize();
+          return root;
+        }
+
+        function openReader(doc, query) {
+          const sections = doc.rich ? [doc.rich] : doc.pages.map((text, p) => {
+            const el = document.createElement('div');
+            el.className = 'rplain';
+            if (doc.pages.length > 1) el.dataset.label = `${unitName(doc)} ${p + 1}`;
+            el.textContent = text;
+            return el;
+          });
+          reading = { doc, sections, hits: [], cur: -1 };
+          $('r-body').replaceChildren(...sections);
+          $('r-name').innerHTML = doc.url ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(doc.url).hostname)}</a>` : esc(doc.name);
+          $('r-q').value = query;
+          if (!$('reader').open) $('reader').showModal();
+          document.documentElement.style.overflow = 'hidden';
+          $('r-scroll').scrollTop = 0;
+          searchReader(false);
+        }
+
+        function clearMarks(root) {
+          const parents = new Set();
+          root.querySelectorAll('mark').forEach((m) => { parents.add(m.parentNode); m.replaceWith(...m.childNodes); });
+          parents.forEach((p) => p.normalize());
+        }
+
+        function searchReader(jump = true) {
+          if (!reading) return;
+          const { doc, sections } = reading;
+          const query = $('r-q').value.trim();
+          sections.forEach(clearMarks);
+          reading.hits = query ? searchDocuments([doc], query, { threshold: tol, limitPerDocument: 1500, limit: 1500 }) : [];
+          reading.cur = -1;
+          sections.forEach((section, p) => {
+            const onPage = reading.hits.map((h, i) => [h, i]).filter(([h]) => h.page === p);
+            if (!onPage.length) return;
+            const { nodes } = readingText(section);
+            // From the end back, so splitting a piece of text doesn't move the ones before it.
+            let k = nodes.length - 1;
+            for (const [h, i] of onPage.reverse()) {
+              while (k >= 0 && nodes[k].start >= h.end) k--;
+              for (let j = k; j >= 0; j--) {
+                const { node, start } = nodes[j];
+                const from = Math.max(0, h.start - start);
+                const to = Math.min(node.data.length, h.end - start);
+                if (from < to) {
+                  if (to < node.data.length) node.splitText(to);
+                  const word = from ? node.splitText(from) : node;
+                  const mark = document.createElement('mark');
+                  mark.dataset.hit = String(i);
+                  word.replaceWith(mark);
+                  mark.append(word);
+                  // The first piece of this text node now sits inside the mark: nothing before it is left.
+                  if (!from) nodes[j] = { node: document.createTextNode(''), start };
+                }
+                if (start <= h.start) break;
+              }
+            }
+          });
+          if (reading.hits.length && jump) goTo(0); else drawReaderCount();
+        }
+
+        function drawReaderCount() {
+          const n = reading.hits.length;
+          $('r-count').textContent = !$('r-q').value.trim() ? '' : !n ? 'Not found' : reading.cur < 0 ? `${n} found` : `${reading.cur + 1} of ${n}`;
+          $('r-prev').disabled = $('r-next').disabled = n === 0;
+        }
+
+        function goTo(i, scroll = true) {
+          const n = reading.hits.length;
+          if (!n) return;
+          reading.cur = (i + n) % n;
+          let first = null;
+          $('r-body').querySelectorAll('mark').forEach((m) => {
+            const on = Number(m.dataset.hit) === reading.cur;
+            m.classList.toggle('cur', on);
+            if (on) first ??= m;
+          });
+          if (scroll) first?.scrollIntoView({ block: 'center' });
+          drawReaderCount();
+        }
+        const nextMatch = () => goTo(reading.cur + 1);
+        const previousMatch = () => goTo(reading.cur < 0 ? -1 : reading.cur - 1);
+
+        $('open-reader').addEventListener('click', () => { const doc = docs.find((d) => d.id === view.docId); if (doc) openReader(doc, q.value); });
+        $('r-close').addEventListener('click', () => $('reader').close());
+        $('reader').addEventListener('close', () => {
+          // Carry the search back to the main page.
+          document.documentElement.style.overflow = '';
+          const { doc } = reading;
+          reading = null;
+          if ($('r-q').value.trim()) q.value = $('r-q').value;
+          view = { docId: doc.id, page: 0 };
+          runSearch();
+        });
+        $('r-q').addEventListener('input', debounce(() => searchReader(), 150));
+        $('r-q').addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter' || e.isComposing) return;
+          e.preventDefault();
+          if (reading.hits.length) (e.shiftKey ? previousMatch : nextMatch)();
+        });
+        $('r-next').addEventListener('click', nextMatch);
+        $('r-prev').addEventListener('click', previousMatch);
+        $('r-body').addEventListener('click', (e) => { const m = e.target.closest('mark[data-hit]'); if (m && !m.closest('a')) goTo(Number(m.dataset.hit), false); });
 
         /* ---------- Progress ---------- */
         function progress(msg, isError = false) {
@@ -680,15 +895,23 @@ for (const hit of hits) {
           const title = dom.querySelector('title')?.textContent?.trim();
           let article = null;
           try { article = new window.Readability(dom.cloneNode(true)).parse(); } catch { article = null; }
-          const articleText = article?.content ? htmlToText(new DOMParser().parseFromString(article.content, 'text/html').body) : '';
+          const articleBody = article?.content ? new DOMParser().parseFromString(article.content, 'text/html').body : null;
+          const articleText = htmlToText(articleBody);
           // Readability drops short or link-heavy pages (lists, disambiguation pages).
           // Fall back to the whole page minus menus, header, footer and sidebars.
           const page = dom.body.cloneNode(true);
           page.querySelectorAll('nav,header,footer,aside,form,[role=navigation],[role=banner],[role=contentinfo]').forEach((n) => n.remove());
           const pageText = htmlToText(page);
-          const text = articleText.length >= 500 || articleText.length >= pageText.length * 0.25 ? articleText : pageText;
+          const useArticle = articleText.length >= 500 || articleText.length >= pageText.length * 0.25;
+          const rich = safeCopy(useArticle && articleBody ? articleBody : page, url);
           const heading = article?.title?.trim() || title || '';
-          return { pages: [heading && !text.startsWith(heading) ? `${heading}\n\n${text}` : text], kind: 'web', title: heading };
+          if (heading && !rich.querySelector('h1') && rich.querySelector('h2')?.textContent.trim() !== heading) {
+            const h1 = document.createElement('h1');
+            h1.textContent = heading;
+            rich.prepend(h1);
+          }
+          // Search exactly the text the reader shows, so every match can be marked in it.
+          return { pages: [readingText(rich).text], rich, kind: 'web', title: heading };
         }
 
         function readSubtitles(text) {
@@ -919,7 +1142,7 @@ for (const hit of hits) {
             const doc = addDoc({ unit: null, ...read, name, url: finalUrl });
             progress('');
             $('url').value = '';
-            if (!q.value.trim()) { view = { docId: doc.id, page: 0 }; drawViewer(); }
+            openReader(doc, '');
           } catch (err) {
             progress(`Could not import that link: ${err.message}`, true);
           } finally {
