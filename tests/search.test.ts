@@ -287,3 +287,40 @@ describe('list search returns only what matches', () => {
     expect(items('kos kong')).toEqual(['កោះកុង']);
   });
 });
+
+describe('list search while typing, and with extra words', () => {
+  const km = createKhmerSearch(['ភ្នំពេញ', 'សៀមរាប', 'បាត់ដំបង', 'កំពត', 'ផ្សារថ្មី', 'ម៉ូតូ', 'ទូរស័ព្ទ']);
+  const en = createKhmerSearch(['Phnom Penh Hotel', 'Central Market', 'Restaurant', 'Coffee House']);
+  const items = (index: typeof km, q: string) => index.search(q).map((r) => r.item);
+
+  it('finds a word from its first two letters', () => {
+    expect(items(km, 'ph')).toEqual(['ភ្នំពេញ', 'ផ្សារថ្មី']);
+    expect(items(km, 'si')).toEqual(['សៀមរាប']);
+  });
+
+  it('does not read the last typed letter as the end of the word', () => {
+    expect(items(km, 'tur')).toEqual(['ទូរស័ព្ទ']); // "tur" alone reads tuo
+  });
+
+  it('leaves out a word no record has, with a worse score', () => {
+    for (const q of ['phnom penh city', 'hotel phnom penh', 'pnom pen shop']) expect(items(km, q)).toEqual(['ភ្នំពេញ']);
+    expect(items(km, 'moto city')).toEqual(['ម៉ូតូ']);
+    expect(items(en, 'central hotel').sort()).toEqual(['Central Market', 'Phnom Penh Hotel']);
+    expect(km.search('phnom penh city')[0]!.score).toBeGreaterThan(km.search('phnom penh')[0]!.score);
+  });
+
+  it('highlights the part that matched', () => {
+    const [hit] = km.search('phnom penh city');
+    expect(hit!.ranges.map((r) => hit!.item.slice(r.start, r.end))).toEqual(['ភ្នំពេញ']);
+  });
+
+  it('keeps full matches only when a record has every word', () => {
+    expect(items(en, 'phnom penh hotel')).toEqual(['Phnom Penh Hotel']);
+  });
+
+  it('respects the threshold and does not match mostly unrelated queries', () => {
+    expect(km.search('phnom penh city', { threshold: 0.05 })).toEqual([]);
+    expect(items(km, 'good morning teacher')).toEqual([]);
+    expect(items(km, 'best cheap pizza phnom')).toEqual([]);
+  });
+});
