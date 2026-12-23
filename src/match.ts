@@ -368,10 +368,13 @@ interface PreparedText {
 
 /**
  * Cleaning a text and splitting it into syllables doesn't depend on the query, so the
- * last few texts are kept: searching the same documents again (as someone types) skips it.
+ * last texts are kept: searching the same documents again (as someone types) skips it. A
+ * book can have hundreds of short pages, so what counts is how long the texts are together.
  */
-const PREPARED_CACHE_SIZE = 64;
+const PREPARED_CACHE_SIZE = 2000;
+const PREPARED_CACHE_CHARS = 2_000_000;
 const preparedTexts = new Map<string, PreparedText>();
+let preparedChars = 0;
 function prepareText(original: string): PreparedText {
   const hit = preparedTexts.get(original);
   if (hit) {
@@ -382,40 +385,59 @@ function prepareText(original: string): PreparedText {
   const { text: norm, map } = normalizeWithMap(original);
   const prepared = { norm, map, units: buildUnits(norm) };
   preparedTexts.set(original, prepared);
-  if (preparedTexts.size > PREPARED_CACHE_SIZE) preparedTexts.delete(preparedTexts.keys().next().value!);
+  preparedChars += original.length;
+  while (preparedTexts.size > 1 && (preparedTexts.size > PREPARED_CACHE_SIZE || preparedChars > PREPARED_CACHE_CHARS)) {
+    const oldest = preparedTexts.keys().next().value!;
+    preparedTexts.delete(oldest);
+    preparedChars -= oldest.length;
+  }
   return prepared;
+}
+
+/**
+ * The separate things asked for in `phnom penh, siem reap`: split at commas, semicolons,
+ * bars and new lines, but not inside a number such as 1,500.
+ */
+function splitQuery(query: string): string[] {
+  const parts = query.split(/(?<![0-9០-៩]),|,(?![0-9០-៩])|[;|\n\r，、；]/).map((p) => p.trim());
+  return [...new Set(parts)].filter((p) => /[\p{L}\p{N}]/u.test(p));
+}
+
+/** The places that sound like `query` as a whole, in the cleaned text. */
+function candidatesFor({ norm, units }: PreparedText, query: string, threshold: number, spelling: SpellingOptions): Candidate[] {
+  const q = prepareQuery(query, threshold);
+  if (!q) return [];
+  const candidates = collectCandidates(norm, units, q, threshold);
+
+  const known: Candidate[] = [];
+  for (const form of knownSpellingsFor(query, spelling.knownSpellings, spelling.builtInSpellings ?? true)) {
+    const qf = prepareQuery(form, threshold);
+    if (qf) known.push(...collectCandidates(norm, units, qf, threshold));
+  }
+  if (!known.length) return candidates;
+  // The intended spelling ranks first; Khmer look-alikes move down or drop out.
+  for (const c of known) c.score /= 2;
+  return candidates
+    .map((c) => (/[\u1780-\u17FF]/.test(norm.slice(c.start, c.end)) ? { ...c, score: c.score + SOUND_ALIKE_PENALTY } : c))
+    .filter((c) => c.score <= threshold)
+    .concat(known);
 }
 
 function findInPrepared(original: string, query: string, threshold: number, spelling: SpellingOptions = {}): KhmerTextMatch[] {
   if (!original || !query.trim()) return [];
-  const q = prepareQuery(query, threshold);
-  if (!q) return [];
-  const { norm, map, units } = prepareText(original);
-  let candidates = collectCandidates(norm, units, q, threshold);
-
-  const forms = knownSpellingsFor(query, spelling.knownSpellings, spelling.builtInSpellings ?? true);
-  if (forms.length) {
-    const known: Candidate[] = [];
-    for (const form of forms) {
-      const qf = prepareQuery(form, threshold);
-      if (qf) known.push(...collectCandidates(norm, units, qf, threshold));
-    }
-    if (known.length) {
-      // The intended spelling ranks first; Khmer look-alikes move down or drop out.
-      for (const c of known) c.score /= 2;
-      candidates = candidates
-        .map((c) => (/[\u1780-\u17FF]/.test(norm.slice(c.start, c.end)) ? { ...c, score: c.score + SOUND_ALIKE_PENALTY } : c))
-        .filter((c) => c.score <= threshold);
-      candidates.push(...known);
-    }
-  }
-  return pickBest(candidates).map((c) => toOriginal(original, map, c));
+  const text = prepareText(original);
+  // A spelling you added may have a comma of its own ("Smith, Ltd"): that is one thing.
+  const own = Object.keys(spelling.knownSpellings || {}).some((k) => k.trim().toLowerCase() === query.trim().toLowerCase());
+  const parts = own ? [] : splitQuery(query);
+  const candidates = (parts.length ? parts : [query]).flatMap((part) => candidatesFor(text, part, threshold, spelling));
+  return pickBest(candidates).map((c) => toOriginal(original, text.map, c));
 }
 
 /**
  * Find every place in `text` that sounds like `query`, with positions in the original
  * `text` so you can highlight them. Works on any length of text: a name, a sentence,
  * a page or a whole document. Matches never cross a sentence break (។ ? ! . or a new line).
+ * Put a comma between queries to look for several at once: `'phnom penh, siem reap'`.
  *
  * @example
  * findMatches('ខ្ញុំចង់ទៅភ្នំពេញ។', 'pnom pen')
