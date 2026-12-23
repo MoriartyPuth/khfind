@@ -5,3 +5,10 @@ compatibility_date = "2025-11-01"
 [vars]
 # Sites allowed to use this proxy (comma-separated). Add your live demo's origin here.
 ALLOWED_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000,https://moriartyputh.github.io"
+
+# How many pages one visitor may import. Many phones in Cambodia share one address, so
+# this leaves room for a few people behind the same one.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
