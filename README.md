@@ -76,8 +76,8 @@ formatKhmerDate('2026-12-08');          // 'ថ្ងៃទី៨ ខែធ្�
 
 | | Expected words found | Results correct |
 |---|---|---|
-| Default | 99.7% | 96.6% |
-| Sound only | 88.9% | 94.6% |
+| Default | 99.9% | 96.2% |
+| Sound only | 89.4% | 94.0% |
 
 **In lists:** 133 queries over a mixed list of 100 places, foods, shops and everyday words. The best result is right 99% of the time, and about 94% of all results are correct.
 

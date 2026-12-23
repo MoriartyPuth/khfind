@@ -164,6 +164,7 @@
       .rbtn { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; min-width: 40px; height: 40px; padding: 0 10px; white-space: nowrap; }
       .rbtn:hover:enabled { background: var(--soft); }
       .rbtn:disabled { opacity: 0.4; cursor: default; }
+      .rnote { flex: none; margin: 0; padding: 6px max(2vw, 12px); background: var(--soft); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; text-align: center; overflow-wrap: anywhere; }
       .rscroll { flex: 1; overflow-y: auto; }
       .rbody { max-width: 720px; margin: 0 auto; padding: 28px 20px 30vh; font-size: 18px; line-height: 1.95; overflow-wrap: anywhere; }
       .rbody h1, .rbody h2, .rbody h3, .rbody h4, .rbody h5, .rbody h6 { font-weight: 600; line-height: 1.5; margin: 1.5em 0 0.5em; font-size: 19px; }
@@ -356,6 +357,7 @@ for (const hit of hits) {
         <button class="rbtn" id="r-prev" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
         <button class="rbtn" id="r-next" type="button" aria-label="Next match" title="Next match (Enter)">↓</button>
       </div>
+      <p class="rnote" id="r-note" role="status" hidden></p>
       <div class="rscroll" id="r-scroll" tabindex="-1"><article class="rbody" id="r-body"></article></div>
     </dialog>
 
@@ -659,6 +661,19 @@ for (const hit of hits) {
           return root;
         }
 
+        // When nothing is close, look once more for words that only sound similar ("masahari" for
+        // ម៉ាសាហារឹ), and keep the ones about as close as the closest.
+        const SIMILAR_TOLERANCE = 0.2;
+        const SIMILAR_MARGIN = 0.03;
+        function findInReader(doc, query) {
+          const find = (threshold) => searchDocuments([doc], query, { threshold, limitPerDocument: 1500, limit: 1500 });
+          const close = find(tol);
+          if (close.length || tol >= SIMILAR_TOLERANCE) return { hits: close, similar: false };
+          const loose = find(SIMILAR_TOLERANCE);
+          const best = Math.min(...loose.map((h) => h.score));
+          return { hits: loose.filter((h) => h.score <= best + SIMILAR_MARGIN), similar: loose.length > 0 };
+        }
+
         function openReader(doc, query) {
           const sections = doc.rich ? [doc.rich] : doc.pages.map((text, p) => {
             const el = document.createElement('div');
@@ -688,7 +703,10 @@ for (const hit of hits) {
           const { doc, sections } = reading;
           const query = $('r-q').value.trim();
           sections.forEach(clearMarks);
-          reading.hits = query ? searchDocuments([doc], query, { threshold: tol, limitPerDocument: 1500, limit: 1500 }) : [];
+          const { hits: found, similar } = query ? findInReader(doc, query) : { hits: [], similar: false };
+          reading.hits = found;
+          $('r-note').hidden = !similar;
+          $('r-note').textContent = similar ? `No close match for “${query}”. Showing words that sound similar.` : '';
           reading.cur = -1;
           sections.forEach((section, p) => {
             const onPage = reading.hits.map((h, i) => [h, i]).filter(([h]) => h.page === p);

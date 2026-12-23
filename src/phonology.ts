@@ -370,11 +370,16 @@ function hasExplicitVowel(attachments: number[]): boolean {
  * Parse a contiguous Khmer script run into phonological syllables (onset + register + vowel + coda).
  */
 export function parseKhmerSyllables(khmerRun: string): KhmerSyllable[] {
+  return parseSyllables(khmerRun, Infinity);
+}
+
+/** `parseKhmerSyllables`, stopping after `max` syllables. How one is read never depends on those before it. */
+export function parseSyllables(khmerRun: string, max: number): KhmerSyllable[] {
   const syllables: KhmerSyllable[] = [];
   const len = khmerRun.length;
   let i = 0;
 
-  while (i < len) {
+  while (i < len && syllables.length < max) {
     // A syllable may start on a subscript when the consonant above it closed the
     // previous syllable (ប|ញ្ចុក, ក|ញ្ញា): skip the ្ and read the subscript as the onset.
     const rawStart = i;
@@ -613,23 +618,20 @@ export function normalizeLatinWord(word: string): string {
     // A lone "c" is the k sound in Khmerglish (calmette, cambodia); "ch" stays a digraph.
     .replace(/c(?!h)/g, 'k');
 
-  // Khmerglish vowel normalizations (order is critical: our/ur before ou)
+  // Khmerglish vowel normalizations
   s = s
-    .replace(/uor(?![aeiouy])/g, 'uo')
-    .replace(/our(?![aeiouy])/g, 'uo')
-    .replace(/ur(?![aeiouy])/g, 'uo')
-    .replace(/ey/g, 'ei')
-    .replace(/ay/g, 'ai')
-    .replace(/oy/g, 'oi')
-    .replace(/uy/g, 'ui')
+    // Before a consonant "ur" spells uo (sursdey, សួស្តី); at the end of a word the r is real (hur, ហូរ).
+    .replace(/(?:uor|our|ur)(?=[^aeiouyr])/g, 'uo')
     .replace(/ou/g, 'u')
     .replace(/oo/g, 'u')
     .replace(/ee/g, 'i')
     .replace(/eu/g, 'oe')
     .replace(/ua/g, 'uo')
-    .replace(/aw/g, 'ao')
-    .replace(/ow/g, 'ov')
-    .replace(/ew/g, 'oe');
+    // y and w belong to the vowel before them only when no vowel follows: "nayobay" is na-yo-bai.
+    .replace(/([aeou])y(?![aeiou])/g, '$1i')
+    .replace(/aw(?![aeiou])/g, 'ao')
+    .replace(/ow(?![aeiou])/g, 'ov')
+    .replace(/ew(?![aeiou])/g, 'oe');
 
   // Consonant w -> v
   s = s.replace(/w/g, 'v');
