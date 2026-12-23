@@ -104,7 +104,7 @@ Everything is also exported from `khmer-fuzzy`, and every option is documented i
 
 ## Also in this repo
 
-- **Demo** (`demo/`): paste text, or open Word files, PDFs, photos and web links. Run `npm run build && python3 -m http.server 3000`, then open `http://localhost:3000/demo/index.html`. Web links also need the proxy in `worker/` (`npm install && npm run dev` there).
+- **Demo** (`demo/`): paste text, or open Word files and web links. Run `npm run build && python3 -m http.server 3000`, then open `http://localhost:3000/demo/index.html`. Web links also need the proxy in `worker/` (`npm install && npm run dev` there).
 - **Word add-in** (`word-addin/`): a *Find by Sound* panel inside Word. To try it on a Mac, run `npm run addin:serve`, then `npm run addin:sideload` in a second terminal, and restart Word.
 
 ## Develop

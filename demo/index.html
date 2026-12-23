@@ -180,8 +180,15 @@
       .rbody pre { white-space: pre-wrap; }
       .rbody mark { cursor: pointer; }
       .rbody mark.cur { background: var(--blue); color: var(--on-blue); }
+      .rbody.wide { max-width: 1200px; }
+      .rpage, .rsheet { margin-bottom: 3em; }
+      .rpage:empty::after { content: 'No text on this slide. It may be a picture.'; color: var(--muted); font-size: 16px; }
+      .rpage h2:first-child, .rsheet h2 { margin-top: 0; }
+      .rpage li > ul, .rpage li > ol { margin-bottom: 0; }
+      .rsheet td { white-space: pre-wrap; }
+      .rsheet td.num { text-align: right; font-variant-numeric: tabular-nums; }
       .rplain { white-space: pre-wrap; margin-bottom: 2em; }
-      .rplain[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); margin-bottom: 0.8em; }
+      .rplain[data-label]::before, .rpage::before { content: attr(data-label); display: block; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); margin-bottom: 0.8em; }
 
       /* How it works */
       .narrow { max-width: 880px; margin: 0 auto; }
@@ -267,12 +274,12 @@
               <div class="drop" id="drop">
                 <p><b>Drop files here</b>, or choose them. They are read in this browser and never uploaded.</p>
                 <label class="btn" for="file" style="cursor: pointer">Choose files</label>
-                <input id="file" type="file" multiple hidden accept=".pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.epub,.html,.htm,.xhtml,.txt,.md,.csv,.json,.srt,.vtt,.eml,.rtf,.png,.jpg,.jpeg,.webp,.bmp,.gif" />
+                <input id="file" type="file" multiple hidden accept=".docx,.pptx,.xlsx,.odt,.odp,.ods,.epub,.html,.htm,.xhtml,.txt,.md,.csv,.json,.srt,.vtt,.eml,.rtf" />
               </div>
-              <p class="formats">PDF, Word, PowerPoint, Excel, OpenDocument, EPUB, web pages, text, subtitles, email and RTF. PDFs (scanned or not), photos and screenshots are read with OCR, page by page. No Khmer file to hand? Try our sample <a href="../tests/fixtures/sample-khmer.docx" download>Word file</a>.</p>
+              <p class="formats">Word, PowerPoint, Excel, OpenDocument, EPUB, web pages, text, subtitles, email and RTF. PDFs, photos and screenshots are not supported: use the Word file or the web page instead. No Khmer file to hand? Try our sample <a href="../tests/fixtures/sample-khmer.docx" download>Word file</a>.</p>
             </div>
             <div class="pane" id="pane-link" role="tabpanel" aria-labelledby="mode-link" hidden>
-              <label for="url" class="hint" style="margin: 0; display: block">Article, web page or PDF link</label>
+              <label for="url" class="hint" style="margin: 0; display: block">Article or web page link</label>
               <div class="row2">
                 <input class="field" id="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" />
                 <button class="btn" id="url-go" type="button">Import</button>
@@ -377,8 +384,6 @@ for (const hit of hits) {
         const CDN = {
           zip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
           readability: 'https://cdn.jsdelivr.net/npm/@mozilla/readability@0.5.0/Readability.js',
-          tesseract: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',
-          pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/',
         };
 
         const $ = (id) => document.getElementById(id);
@@ -428,7 +433,8 @@ for (const hit of hits) {
         let nextId = 1;
         let docs = [];
         const unitName = (doc) => doc.unit ?? 'Page';
-        const where = (doc, p) => (doc.pages.length > 1 || doc.unit ? `${unitName(doc)} ${p + 1}` : '');
+        const pageName = (doc, p) => doc.names?.[p] ?? `${unitName(doc)} ${p + 1}`;
+        const where = (doc, p) => (doc.pages.length > 1 || doc.unit ? pageName(doc, p) : '');
 
         function cleanupSummary(r) {
           const parts = [];
@@ -461,8 +467,8 @@ for (const hit of hits) {
                   d.pages.length > 1 || d.unit ? `${d.pages.length} ${unitName(d).toLowerCase()}${d.pages.length === 1 ? '' : 's'}` : '',
                   `${d.chars.toLocaleString('en-US')} characters`,
                   d.chars ? `${d.khmer}% Khmer` : '',
-                  d.ocr ? 'read with OCR' : '',
                   d.cleanup ? `fixed ${d.cleanup}` : '',
+                  d.hidden,
                 ].filter(Boolean).join(', ');
                 const flag = d.check === 'empty' ? ' <span class="bad">no text</span>' : d.check === 'suspect' ? ' <span class="bad">damaged Khmer</span>' : '';
                 const name = d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${esc(d.name)}</a>` : esc(d.name);
@@ -551,7 +557,7 @@ for (const hit of hits) {
           if (!doc) { $('vname').textContent = ''; $('vpage').innerHTML = ''; $('vpage').hidden = true; $('vwarn').hidden = true; body.innerHTML = '<span style="color:var(--muted)">Pick a result to see it in its page.</span>'; return; }
           $('vname').textContent = doc.name;
           $('vpage').hidden = doc.pages.length < 2;
-          $('vpage').innerHTML = doc.pages.map((_, p) => `<option value="${p}">${unitName(doc)} ${p + 1}</option>`).join('');
+          $('vpage').innerHTML = doc.pages.map((_, p) => `<option value="${p}">${esc(pageName(doc, p))}</option>`).join('');
           $('vpage').value = String(view.page);
           const warn = doc.check === 'suspect'
             ? "This document's Khmer text looks damaged: vowel signs and subscripts are missing or out of order. Some words will be missed."
@@ -608,6 +614,7 @@ for (const hit of hits) {
           let text = '';
           const nodes = [];
           const endLine = (n) => { while (text && !text.endsWith('\n'.repeat(n))) text += '\n'; };
+          const isCell = (el) => el.nodeName === 'TD' || el.nodeName === 'TH';
           const walk = (el) => {
             for (const c of el.childNodes) {
               if (c.nodeType === Node.TEXT_NODE) {
@@ -615,7 +622,11 @@ for (const hit of hits) {
                 nodes.push({ node: c, start: text.length });
                 text += c.data;
               } else if (c.nodeName === 'BR') text += '\n';
-              else if (BLOCKS.has(c.nodeName)) { endLine(1); walk(c); endLine(SPACED.has(c.nodeName) ? 2 : 1); }
+              else if (isCell(c)) {
+                // Cells of a row stay on one line, with a tab between them.
+                if (c.previousElementSibling) text += '\t';
+                walk(c);
+              } else if (BLOCKS.has(c.nodeName)) { if (!text.endsWith('\t')) endLine(1); walk(c); endLine(SPACED.has(c.nodeName) ? 2 : 1); }
               else walk(c);
             }
           };
@@ -675,7 +686,7 @@ for (const hit of hits) {
         }
 
         function openReader(doc, query) {
-          const sections = doc.rich ? [doc.rich] : doc.pages.map((text, p) => {
+          const sections = doc.rich ? [doc.rich].flat() : doc.pages.map((text, p) => {
             const el = document.createElement('div');
             el.className = 'rplain';
             if (doc.pages.length > 1) el.dataset.label = `${unitName(doc)} ${p + 1}`;
@@ -683,6 +694,7 @@ for (const hit of hits) {
             return el;
           });
           reading = { doc, sections, hits: [], cur: -1 };
+          $('r-body').classList.toggle('wide', doc.kind === 'xlsx');
           $('r-body').replaceChildren(...sections);
           $('r-name').innerHTML = doc.url ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(doc.url).hostname)}</a>` : esc(doc.name);
           $('r-q').value = query;
@@ -788,7 +800,6 @@ for (const hit of hits) {
         /* ---------- Readers ---------- */
         const zipLib = async () => { await loadScript(CDN.zip); return window.JSZip; };
         const xmlOf = async (zip, path) => { const f = zip.file(path); return f ? new DOMParser().parseFromString(await f.async('string'), 'application/xml') : null; };
-        const textOfTags = (xml, ns, tags) => [...xml.getElementsByTagNameNS(ns, '*')].filter((el) => tags.includes(el.localName)).map((el) => el.textContent).join('');
         const naturalSort = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
         async function readDocx(buf) {
@@ -834,37 +845,457 @@ for (const hit of hits) {
           return { pages: pages.filter((p, i) => p.trim() || i === 0), kind: 'docx', unit: breaks ? 'Page' : null };
         }
 
+        /* Office files: elements are looked up by name only, since "strict" files use other namespaces. */
+        const kids = (el, name) => (el ? [...el.children].filter((c) => c.localName === name) : []);
+        const kid = (el, ...path) => path.reduce((at, name) => kids(at, name)[0], el);
+        const inside = (el, name) => (el ? [...el.getElementsByTagNameNS('*', name)] : []);
+        /** An attribute that names a linked part, such as r:id (a plain id is something else). */
+        const refOf = (el, name = 'id') => [...(el?.attributes ?? [])].find((a) => a.localName === name && a.namespaceURI)?.value;
+        const isOn = (v) => v === '1' || v === 'true';
+        const make = (tag, ...content) => { const el = document.createElement(tag); el.append(...content.filter((c) => c != null)); return el; };
+        /** The parts a file part links to: id -> { path, type }. */
+        async function linksOf(zip, path) {
+          const at = path.lastIndexOf('/') + 1;
+          const xml = await xmlOf(zip, `${path.slice(0, at)}_rels/${path.slice(at)}.rels`);
+          return new Map(inside(xml, 'Relationship').filter((r) => r.getAttribute('TargetMode') !== 'External').map((r) => [
+            r.getAttribute('Id'),
+            { path: decodeURIComponent(new URL(r.getAttribute('Target'), `http://x/${path}`).pathname.slice(1)), type: r.getAttribute('Type').split('/').pop() },
+          ]));
+        }
+        const linkTo = (links, type) => [...links.values()].find((l) => l.type === type)?.path;
+        const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+        /** A document whose pages keep their layout. `sections` are { el, name }. */
+        function richDoc(sections, kind, unit, hidden) {
+          const shown = sections.length ? sections : [{ el: make('div'), name: `${unit} 1` }];
+          return { pages: shown.map((s) => readingText(s.el).text.trimEnd()), rich: shown.map((s) => s.el), names: shown.map((s) => s.name), kind, unit, hidden };
+        }
+
         async function readPptx(buf) {
           const zip = await (await zipLib()).loadAsync(buf);
-          const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
-          const slides = Object.keys(zip.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).sort(naturalSort);
-          const pages = [];
-          for (const path of slides) {
-            const xml = await xmlOf(zip, path);
-            pages.push([...xml.getElementsByTagNameNS(A, 'p')].map((p) => [...p.getElementsByTagNameNS(A, 't')].map((t) => t.textContent).join('')).filter(Boolean).join('\n'));
+          const main = linkTo(await linksOf(zip, ''), 'officeDocument') ?? 'ppt/presentation.xml';
+          const show = await xmlOf(zip, main);
+          if (!show) throw new Error('This .pptx has no slides.');
+          const links = await linksOf(zip, main);
+          const parts = new Map();
+          const part = async (path) => {
+            if (!parts.has(path)) parts.set(path, path ? { xml: await xmlOf(zip, path), links: await linksOf(zip, path) } : null);
+            return parts.get(path);
+          };
+          const sections = [];
+          let hidden = 0;
+          let n = 0;
+          for (const id of inside(show, 'sldId')) {
+            const path = links.get(refOf(id))?.path;
+            const slide = path && (await part(path));
+            if (!slide?.xml) continue;
+            n++;
+            if (['0', 'false'].includes(slide.xml.documentElement.getAttribute('show'))) { hidden++; continue; }
+            const el = await readSlide(slide, part);
+            el.className = 'rpage';
+            el.dataset.label = `Slide ${n}`;
+            sections.push({ el, name: `Slide ${n}` });
           }
-          return { pages: pages.length ? pages : [''], kind: 'pptx', unit: 'Slide' };
+          return richDoc(sections, 'pptx', 'Slide', hidden ? `${count(hidden, 'hidden slide')} left out` : '');
+        }
+
+        async function readSlide({ xml, links }, part) {
+          const layout = await part(linkTo(links, 'slideLayout'));
+          const master = layout && (await part(linkTo(layout.links, 'slideMaster')));
+          const holder = (shape) => inside(kids(shape, 'nvSpPr')[0] ?? kids(shape, 'nvGraphicFramePr')[0], 'ph')[0];
+          const kindOf = (ph) => ph?.getAttribute('type') ?? 'obj';
+          const boxOf = (shape) => {
+            const x = kid(shape, 'spPr', 'xfrm') ?? kid(shape, 'grpSpPr', 'xfrm') ?? kid(shape, 'xfrm');
+            const [off, ext] = [kid(x, 'off'), kid(x, 'ext')];
+            return off && ext ? { x: +off.getAttribute('x'), y: +off.getAttribute('y'), w: +ext.getAttribute('cx'), h: +ext.getAttribute('cy') } : null;
+          };
+          // A placeholder that wasn't moved has no position of its own: it sits where the layout puts it.
+          const inherited = (ph) => {
+            if (!ph) return null;
+            const same = { ctrTitle: 'title', subTitle: 'body', obj: 'body' };
+            for (const from of [layout, master]) {
+              const all = inside(from?.xml, 'sp').filter(holder);
+              const match = all.find((s) => ph.getAttribute('idx') && holder(s).getAttribute('idx') === ph.getAttribute('idx') && from === layout)
+                ?? all.find((s) => kindOf(holder(s)) === kindOf(ph))
+                ?? all.find((s) => (same[kindOf(holder(s))] ?? kindOf(holder(s))) === (same[kindOf(ph)] ?? kindOf(ph)));
+              const box = match && boxOf(match);
+              if (box) return box;
+            }
+            return null;
+          };
+
+          async function readShapes(tree) {
+            const items = [];
+            for (let shape of tree?.children ?? []) {
+              if (shape.localName === 'AlternateContent') {
+                const options = [...shape.children].flatMap((o) => [...o.children]);
+                shape = options.find((o) => inside(o, 't').length) ?? options[0];
+                if (!shape) continue;
+              }
+              const about = [...shape.children].find((c) => /^nv/.test(c.localName));
+              if (isOn(kid(about, 'cNvPr')?.getAttribute('hidden'))) continue;
+              const ph = holder(shape);
+              if (kindOf(ph) === 'sldNum') continue;
+              const title = ['title', 'ctrTitle'].includes(kindOf(ph));
+              let content = [];
+              if (shape.localName === 'sp') {
+                content = title ? readTitle(kid(shape, 'txBody')) : readParagraphs(kid(shape, 'txBody'), !!ph && ['obj', 'body'].includes(kindOf(ph)));
+              } else if (shape.localName === 'grpSp') content = await readShapes(shape);
+              else if (shape.localName === 'graphicFrame') content = await readFrame(shape);
+              if (content.length) items.push({ content, title, box: boxOf(shape) ?? inherited(ph) ?? { x: 0, y: 0, w: 0, h: 0 } });
+            }
+            return [...items.filter((i) => i.title), ...inReadingOrder(items.filter((i) => !i.title))].flatMap((i) => i.content);
+          }
+
+          async function readFrame(frame) {
+            const table = inside(frame, 'tbl')[0];
+            if (table) {
+              const el = make('table');
+              const head = isOn(kid(table, 'tblPr')?.getAttribute('firstRow'));
+              kids(table, 'tr').forEach((tr, r) => {
+                const row = make('tr');
+                for (const tc of kids(tr, 'tc')) {
+                  if (isOn(tc.getAttribute('hMerge')) || isOn(tc.getAttribute('vMerge'))) continue;
+                  const cell = make(head && r === 0 ? 'th' : 'td');
+                  cell.colSpan = +(tc.getAttribute('gridSpan') ?? 1);
+                  cell.rowSpan = +(tc.getAttribute('rowSpan') ?? 1);
+                  kids(kid(tc, 'txBody'), 'p').forEach((p, i) => cell.append(...(i ? [make('br')] : []), ...readRuns(p)));
+                  row.append(cell);
+                }
+                el.append(row);
+              });
+              return el.textContent.trim() ? [el] : [];
+            }
+            const chart = links.get(refOf(inside(frame, 'chart')[0]))?.path;
+            if (chart) return readChart((await part(chart))?.xml);
+            const diagram = links.get(refOf(inside(frame, 'relIds')[0], 'dm'))?.path;
+            if (diagram) {
+              const points = inside((await part(diagram))?.xml, 'pt').filter((p) => ['node', 'asst', null].includes(p.getAttribute('type')));
+              const lines = points.map((p) => make('li', ...kids(kid(p, 't'), 'p').flatMap((q, i) => [...(i ? [make('br')] : []), ...readRuns(q)]))).filter((li) => li.textContent.trim());
+              return lines.length ? [make('ul', ...lines)] : [];
+            }
+            return [];
+          }
+
+          const root = make('div', ...(await readShapes(inside(xml, 'spTree')[0])));
+          const notes = await part(linkTo(links, 'notesSlide'));
+          const said = inside(notes?.xml, 'sp').filter((s) => holder(s)?.getAttribute('type') === 'body').flatMap((s) => readParagraphs(kid(s, 'txBody'), false));
+          if (said.length) root.append(make('blockquote', make('h4', 'Speaker notes'), ...said));
+          return root;
+        }
+
+        /** Text of one PowerPoint paragraph, with its line breaks and bold parts. */
+        function readRuns(p) {
+          const out = [];
+          const walk = (el) => {
+            for (const c of el.children) {
+              if (c.localName === 'br') out.push(make('br'));
+              else if (c.localName === 'r' || c.localName === 'fld') {
+                const text = kid(c, 't')?.textContent ?? '';
+                if (text) out.push(isOn(kid(c, 'rPr')?.getAttribute('b')) ? make('b', text) : text);
+              } else if (c.localName === 'AlternateContent') { if (c.firstElementChild) walk(c.firstElementChild); }
+              else if (c.localName === 't') out.push(c.textContent);
+              else walk(c);
+            }
+          };
+          walk(p);
+          return out;
+        }
+        function readTitle(body) {
+          const h = make('h2');
+          for (const p of kids(body, 'p')) {
+            const runs = readRuns(p).map((r) => (r.nodeName === 'B' ? r.textContent : r));
+            if (runs.length) h.append(...(h.childNodes.length ? [make('br')] : []), ...runs);
+          }
+          return h.textContent.trim() ? [h] : [];
+        }
+        /** `listed`: a slide's main text, which PowerPoint shows as bullets unless told not to. */
+        function readParagraphs(body, listed) {
+          const out = [];
+          let open = []; // the lists we are inside, outermost first
+          const all = kids(body, 'p').map((p) => ({ p, runs: readRuns(p) })).filter(({ runs }) => runs.some((r) => (r.textContent ?? r).trim()));
+          for (const { p, runs } of all) {
+            const look = kid(p, 'pPr');
+            const numbered = !!kid(look, 'buAutoNum');
+            const bullet = numbered || !!kid(look, 'buChar') || !!kid(look, 'buBlip') || (listed && all.length > 1 && !kid(look, 'buNone'));
+            if (!bullet) { open = []; out.push(make('p', ...runs)); continue; }
+            const level = Math.min(+(look?.getAttribute('lvl') ?? 0), open.length);
+            open.length = Math.min(open.length, level + 1);
+            const tag = numbered ? 'OL' : 'UL';
+            if (open[level] && open[level].nodeName !== tag) open.length = level;
+            if (!open[level]) {
+              const list = make(tag);
+              if (level) open[level - 1].lastElementChild.append(list); else out.push(list);
+              open.push(list);
+            }
+            open[level].append(make('li', ...runs));
+          }
+          return out;
+        }
+        /**
+         * Boxes in the order people read them. Side-by-side columns are read one after the other,
+         * so a heading stays with the text under it; otherwise top to bottom.
+         */
+        function inReadingOrder(items) {
+          if (items.length < 2) return items;
+          for (const [at, size] of [['x', 'w'], ['y', 'h']]) {
+            const sorted = [...items].sort((a, b) => a.box[at] - b.box[at]);
+            const groups = [];
+            let end = -Infinity;
+            for (const item of sorted) {
+              // Boxes are usually a little bigger than their text, so a small overlap is fine.
+              const slack = item.box[size] * 0.1;
+              if (item.box[at] + slack >= end) groups.push([]);
+              groups.at(-1).push(item);
+              end = Math.max(end, item.box[at] + item.box[size] - slack);
+            }
+            if (groups.length > 1) return groups.flatMap(inReadingOrder);
+          }
+          return [...items].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+        }
+        /** A chart as a table: one row per category, one column per series. */
+        function readChart(xml) {
+          const points = (el) => {
+            const from = inside(el, 'lvl')[0] ?? el;
+            const code = inside(el, 'formatCode')[0]?.textContent;
+            return new Map(inside(from, 'pt').map((p) => [+p.getAttribute('idx'), showNumber(kid(p, 'v')?.textContent ?? '', p.getAttribute('formatCode') ?? code)]));
+          };
+          const series = inside(xml, 'ser').map((s) => ({
+            name: inside(kid(s, 'tx'), 'v')[0]?.textContent ?? '',
+            labels: points(kid(s, 'cat') ?? kid(s, 'xVal')),
+            values: points(kid(s, 'val') ?? kid(s, 'yVal')),
+          }));
+          const title = inside(kid(xml?.documentElement, 'chart', 'title'), 't').map((t) => t.textContent).join('');
+          const out = title ? [make('h3', title)] : [];
+          if (!series.length) return out;
+          const labels = new Map(series.flatMap((s) => [...s.labels]));
+          const rows = [...new Set([...labels.keys(), ...series.flatMap((s) => [...s.values.keys()])])].sort((a, b) => a - b);
+          const table = make('table', make('tr', make('th'), ...series.map((s) => make('th', s.name))));
+          for (const i of rows) table.append(make('tr', make('td', labels.get(i) ?? ''), ...series.map((s) => make('td', s.values.get(i) ?? ''))));
+          return [...out, table];
         }
 
         async function readXlsx(buf) {
           const zip = await (await zipLib()).loadAsync(buf);
-          const S = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-          const shared = await xmlOf(zip, 'xl/sharedStrings.xml');
-          const strings = shared ? [...shared.getElementsByTagNameNS(S, 'si')].map((si) => textOfTags(si, S, ['t'])) : [];
-          const sheets = Object.keys(zip.files).filter((f) => /^xl\/worksheets\/sheet\d+\.xml$/.test(f)).sort(naturalSort);
-          const pages = [];
-          for (const path of sheets) {
-            const xml = await xmlOf(zip, path);
-            const rows = [...xml.getElementsByTagNameNS(S, 'row')].map((row) => [...row.getElementsByTagNameNS(S, 'c')].map((c) => {
-              const t = c.getAttribute('t');
-              const v = c.getElementsByTagNameNS(S, 'v')[0]?.textContent ?? '';
-              if (t === 's') return strings[Number(v)] ?? '';
-              if (t === 'inlineStr') return textOfTags(c, S, ['t']);
-              return v;
-            }).filter(Boolean).join('\t'));
-            pages.push(rows.filter(Boolean).join('\n'));
+          const main = linkTo(await linksOf(zip, ''), 'officeDocument') ?? 'xl/workbook.xml';
+          const book = await xmlOf(zip, main);
+          if (!book) throw new Error('This .xlsx has no sheets.');
+          const links = await linksOf(zip, main);
+          const unescape = (s) => s.replace(/_x([0-9A-Fa-f]{4})_/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\r\n?/g, '\n');
+          // Rich text comes in runs; "rPh" is a pronunciation guide, not part of the text.
+          const stringOf = (el) => unescape(inside(el, 't').filter((t) => t.parentNode.localName !== 'rPh').map((t) => t.textContent).join(''));
+          const strings = inside(await xmlOf(zip, linkTo(links, 'sharedStrings') ?? ''), 'si').map(stringOf);
+          const styles = await xmlOf(zip, linkTo(links, 'styles') ?? '');
+          const codes = new Map(inside(kid(styles?.documentElement, 'numFmts'), 'numFmt').map((f) => [+f.getAttribute('numFmtId'), f.getAttribute('formatCode')]));
+          const bold = kids(kid(styles?.documentElement, 'fonts'), 'font').map((f) => { const b = kid(f, 'b'); return !!b && !['0', 'false'].includes(b.getAttribute('val')); });
+          const looks = kids(kid(styles?.documentElement, 'cellXfs'), 'xf').map((x) => ({
+            code: codes.get(+x.getAttribute('numFmtId')) ?? BUILT_IN_FORMATS[+x.getAttribute('numFmtId')],
+            bold: bold[+x.getAttribute('fontId')] ?? false,
+          }));
+          const from1904 = isOn(inside(book, 'workbookPr')[0]?.getAttribute('date1904'));
+
+          const sections = [];
+          const left = { sheet: 0, row: 0, column: 0 };
+          for (const s of inside(book, 'sheet')) {
+            const link = links.get(refOf(s));
+            if (link?.type !== 'worksheet') continue; // a chart on a sheet of its own
+            if (/hidden/i.test(s.getAttribute('state') ?? '')) { left.sheet++; continue; }
+            const xml = await xmlOf(zip, link.path);
+            if (!xml) continue;
+            const name = s.getAttribute('name');
+            const table = readSheet(xml);
+            const el = make('div', make('h2', name), table);
+            el.className = 'rsheet';
+            sections.push({ el, name });
           }
-          return { pages: pages.length ? pages : [''], kind: 'xlsx', unit: 'Sheet' };
+          const parts = Object.entries(left).filter(([, n]) => n).map(([what, n]) => count(n, `hidden ${what}`));
+          return richDoc(sections, 'xlsx', 'Sheet', parts.length ? `${parts.join(', ').replace(/, (?=[^,]*$)/, ' and ')} left out` : '');
+
+          function readSheet(xml) {
+            const column = (ref) => [...ref.replace(/[^A-Z]/g, '')].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+            const line = (ref) => +ref.replace(/\D/g, '');
+            const hiddenColumns = inside(xml, 'col').filter((c) => isOn(c.getAttribute('hidden'))).map((c) => [+c.getAttribute('min'), +c.getAttribute('max')]);
+            const isHidden = (c) => hiddenColumns.some(([a, b]) => c >= a && c <= b);
+            const grid = new Map(); // row -> column -> { text, bold, number }
+            const used = new Set();
+            const lost = new Set();
+            let r = 0;
+            for (const row of inside(xml, 'row')) {
+              r = +(row.getAttribute('r') ?? r + 1);
+              const cells = new Map();
+              let c = 0;
+              for (const cell of kids(row, 'c')) {
+                const ref = cell.getAttribute('r');
+                c = ref ? column(ref) : c + 1;
+                const value = valueOf(cell);
+                if (value.text.trim()) cells.set(c, value);
+              }
+              if (!cells.size) continue;
+              if (isOn(row.getAttribute('hidden'))) { left.row++; continue; }
+              for (const at of [...cells.keys()]) {
+                if (isHidden(at)) { lost.add(at); cells.delete(at); } else used.add(at);
+              }
+              if (cells.size) grid.set(r, cells);
+            }
+            left.column += lost.size;
+            // Rows and columns with nothing in them are dropped, so a table that starts at F20 still reads well.
+            const columns = [...used].sort((a, b) => a - b);
+            const rows = [...grid.keys()].sort((a, b) => a - b);
+            const merged = new Map(); // "row,column" -> size, or null when another cell covers it
+            for (const m of inside(xml, 'mergeCell')) {
+              const [a, b = a] = m.getAttribute('ref').split(':');
+              const rs = rows.filter((x) => x >= line(a) && x <= line(b));
+              const cs = columns.filter((x) => x >= column(a) && x <= column(b));
+              // The text is in the first cell. If that row or column isn't shown, there is nothing to spread out.
+              if (rs[0] !== line(a) || cs[0] !== column(a)) continue;
+              for (const x of rs) for (const y of cs) merged.set(`${x},${y}`, null);
+              merged.set(`${rs[0]},${cs[0]}`, { rows: rs.length, columns: cs.length });
+            }
+            const table = make('table');
+            for (const x of rows) {
+              const tr = make('tr');
+              for (const y of columns) {
+                const size = merged.get(`${x},${y}`);
+                if (size === null) continue;
+                const v = grid.get(x).get(y);
+                const td = make('td', v && (v.bold ? make('b', v.text) : v.text));
+                if (v?.number) td.className = 'num';
+                if (size) { td.rowSpan = size.rows; td.colSpan = size.columns; }
+                tr.append(td);
+              }
+              table.append(tr);
+            }
+            return table;
+          }
+
+          function valueOf(cell) {
+            const type = cell.getAttribute('t') ?? 'n';
+            const v = kid(cell, 'v')?.textContent ?? '';
+            const look = looks[+(cell.getAttribute('s') ?? 0)] ?? {};
+            const text = type === 's' ? strings[+v] ?? ''
+              : type === 'inlineStr' ? stringOf(kid(cell, 'is'))
+              : type === 'b' ? (v === '1' ? 'TRUE' : v && 'FALSE')
+              : type === 'd' ? v.replace('T', ' ').replace(/ 00:00:00.*$/, '')
+              : type === 'n' ? showNumber(v, look.code, from1904)
+              : unescape(v);
+            return { text, bold: look.bold, number: type === 'n' };
+          }
+        }
+
+        // Excel's numbered formats. 14 and 22 follow each computer's own date order, so 12/8 could be
+        // read two ways: they are written year first instead.
+        const BUILT_IN_FORMATS = {
+          1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 11: '0.00E+00',
+          14: 'yyyy-mm-dd', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 18: 'h:mm AM/PM', 19: 'h:mm:ss AM/PM', 20: 'h:mm', 21: 'h:mm:ss', 22: 'yyyy-mm-dd h:mm',
+          37: '#,##0;(#,##0)', 38: '#,##0;(#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;(#,##0.00)', 45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mm:ss.0', 48: '##0.0E+0',
+        };
+        /** A stored number the way Excel shows it with format `code` (dates are stored as day counts). */
+        function showNumber(raw, code, from1904 = false) {
+          const value = Number(raw);
+          if (raw === '' || !Number.isFinite(value)) return raw;
+          const plain = String(Number(value.toPrecision(15)));
+          if (!code || /^(general|@)$/i.test(code)) return plain;
+          const sections = code.match(/(?:"[^"]*"|\\.|\[[^\]]*\]|[^;])+|(?<=;)(?=;|$)/g) ?? [code];
+          const at = value < 0 && sections.length > 1 ? 1 : value === 0 && sections.length > 2 ? 2 : 0;
+          const khmer = /-[0-9a-f]*453\]/i.test(sections[at]);
+          // Pieces of the format: { lit } is text to copy, { f } means something.
+          const pieces = [];
+          for (const [t] of sections[at].matchAll(/"[^"]*"|\\.|_.|\*.|\[[^\]]*\]|AM\/PM|A\/P|general|E[+-]|y+|m+|d+|h+|s+(?:\.0+)?|[0#?.,%]|[^]/gi)) {
+            if (t[0] === '"') pieces.push({ lit: t.slice(1, -1) });
+            else if (t[0] === '\\') pieces.push({ lit: t.slice(1) });
+            else if (t[0] === '_') pieces.push({ lit: ' ' });
+            else if (t[0] === '*') continue;
+            else if (/^\[(h+|m+|s+)\]$/i.test(t)) pieces.push({ f: t.toLowerCase() });
+            else if (t[0] === '[') pieces.push({ lit: /^\[\$([^-\]]*)/.exec(t)?.[1] ?? '' });
+            else if (/^(AM\/PM|A\/P|E[+-]|general|[ymdhs]+(\.0+)?|[0#?.,%])$/i.test(t)) pieces.push({ f: t.toLowerCase() });
+            else pieces.push({ lit: t });
+          }
+          const has = (re) => pieces.some((p) => p.f && re.test(p.f));
+          if (has(/general/)) return pieces.map((p) => p.lit ?? (p.f === 'general' ? String(Math.abs(Number(plain))) : '')).join('').trim();
+          if (has(/^\[?[ymdhs]/)) return showDate(value, pieces, khmer, from1904) ?? plain;
+          if (!has(/[0#?]/)) return pieces.map((p) => p.lit ?? p.f).join('').trim();
+          if (has(/^e/)) {
+            const dot = pieces.findIndex((p) => p.f === '.');
+            const places = dot < 0 ? 0 : pieces.findIndex((p) => /^e/.test(p.f ?? '')) - dot - 1;
+            return value.toExponential(places).replace(/e([+-])(\d+)$/, (_, sign, n) => `E${sign}${n.padStart(2, '0')}`);
+          }
+          if (pieces.some((p) => p.lit === '/')) return plain; // fractions
+
+          const digit = (p) => p.f && /^[0#?]$/.test(p.f);
+          const point = pieces.findIndex((p) => p.f === '.');
+          const last = pieces.findLastIndex(digit);
+          const whole = point < 0 ? pieces.slice(0, last + 1) : pieces.slice(0, point);
+          const rest = pieces.slice(whole.length);
+          const decimals = rest.filter(digit);
+          const lastWhole = whole.findLastIndex(digit);
+          const grouped = whole.slice(0, lastWhole).some((p) => p.f === ',');
+          // Commas after the last digit show the number in thousands.
+          const after = pieces.slice(last + 1);
+          const thousands = after.findIndex((p) => p.f !== ',') < 0 ? after.length : after.findIndex((p) => p.f !== ',');
+          const scaled = Math.abs(value) * 100 ** pieces.filter((p) => p.f === '%').length / 1000 ** thousands;
+          // Round the decimal digits as written: 1.005 is stored a hair below, but Excel shows 1.01.
+          const places = Math.min(decimals.length, 20);
+          const exact = String(Number(scaled.toPrecision(15)));
+          const rounded = exact.includes('e') ? scaled : Number(`${Math.round(Number(`${exact}e${places}`))}e-${places}`);
+          const [int, frac = ''] = rounded.toFixed(places).split('.');
+          // Fill the places from the right, so formats like 000-000-000 work for phone numbers.
+          let digits = int === '0' ? '' : int;
+          let written = 0;
+          let out = '';
+          const firstDigit = whole.findIndex(digit);
+          const put = (d) => { if (grouped && written && written % 3 === 0) out = `,${out}`; out = d + out; written++; };
+          for (let i = whole.length - 1; i >= 0; i--) {
+            const p = whole[i];
+            if (p.lit !== undefined) { out = p.lit + out; continue; }
+            if (!digit(p)) continue;
+            if (digits) { put(digits.at(-1)); digits = digits.slice(0, -1); } else if (p.f === '0') put('0');
+            if (i === firstDigit) while (digits) { put(digits.at(-1)); digits = digits.slice(0, -1); }
+          }
+          let shownFrac = '';
+          decimals.forEach((p, i) => { if (p.f === '0' || /[1-9]/.test(frac.slice(i))) shownFrac += frac[i] ?? ''; });
+          let k = 0;
+          for (const p of rest) {
+            if (p.lit !== undefined) out += p.lit;
+            else if (p.f === '.') out += shownFrac ? '.' : '';
+            else if (p.f === '%') out += '%';
+            else if (digit(p)) out += shownFrac[k++] ?? '';
+          }
+          const minus = value < 0 && at === 0 && /[1-9]/.test(int + frac) ? '-' : '';
+          return minus + out.trim();
+        }
+        function showDate(value, pieces, khmer, from1904) {
+          if (value < 0) return null;
+          // Day 60 is 29 February 1900, which never existed: Excel counts it anyway.
+          const day = from1904 ? value + 1462 : value < 60 ? value + 1 : value;
+          const fraction = pieces.some((p) => /^s+\.0/.test(p.f ?? ''));
+          const step = fraction ? 1 : 1000;
+          const ms = Math.round((day * 86400000) / step) * step;
+          const d = new Date(Date.UTC(1899, 11, 30) + ms);
+          if (Number.isNaN(d.getTime())) return null;
+          const word = (options) => new Intl.DateTimeFormat(khmer ? 'km' : 'en', { ...options, timeZone: 'UTC' }).format(d);
+          const pad = (n, size) => String(n).padStart(size, '0');
+          const half = pieces.some((p) => /^a/.test(p.f ?? ''));
+          const total = Math.round((value * 86400000) / step) * step / 1000;
+          const marks = pieces.filter((p) => p.f && /^\[?[ymdhs]/.test(p.f));
+          return pieces.map((p) => {
+            if (p.lit !== undefined) return p.lit;
+            const f = p.f;
+            const i = marks.indexOf(p);
+            // "m" is minutes next to hours or seconds, months everywhere else.
+            const minutes = f[0] === 'm' && f.length < 3 && (/^\[?h/.test(marks[i - 1]?.f ?? '') || /^\[?s/.test(marks[i + 1]?.f ?? ''));
+            if (f[0] === '[') return pad(Math.floor(total / { h: 3600, m: 60, s: 1 }[f[1]]), f.length - 2);
+            if (f[0] === 'y') return f.length > 2 ? String(d.getUTCFullYear()) : pad(d.getUTCFullYear() % 100, 2);
+            if (minutes) return pad(d.getUTCMinutes(), f.length);
+            if (f[0] === 'm') return f.length < 3 ? pad(d.getUTCMonth() + 1, f.length) : f.length === 3 ? word({ month: 'short' }) : word({ month: 'long' });
+            if (f[0] === 'd') return f.length < 3 ? pad(d.getUTCDate(), f.length) : f.length === 3 ? word({ weekday: 'short' }) : word({ weekday: 'long' });
+            if (f[0] === 'h') return pad(half ? d.getUTCHours() % 12 || 12 : d.getUTCHours(), f.length);
+            if (f[0] === 's') {
+              const [s, zeros] = f.split('.');
+              return pad(d.getUTCSeconds(), s.length) + (zeros ? `.${pad(d.getUTCMilliseconds(), 3).slice(0, zeros.length)}` : '');
+            }
+            if (f === 'am/pm') return d.getUTCHours() < 12 ? 'AM' : 'PM';
+            if (f === 'a/p') return d.getUTCHours() < 12 ? 'A' : 'P';
+            return f;
+          }).join('').trim();
         }
 
         async function readOdf(buf, ext) {
@@ -1016,96 +1447,23 @@ for (const hit of hits) {
           return { pages: [s.trim()], kind: 'rtf' };
         }
 
-        /* ---------- OCR ---------- */
-        // OCR settings, chosen by testing a scanned Khmer government list (table, stamps,
-        // signatures): automatic page layout keeps table rows that "single block" mode
-        // drops, reading with the Khmer model alone stops it from turning Khmer next to
-        // table lines into Latin letters (97% of characters right vs 90% with Khmer+English),
-        // and drawn PDF pages must say their resolution (see recognise).
-        const OCR_AUTO_LAYOUT = { tessedit_pageseg_mode: '3' };
-        const ocrWorkers = {};
-        async function getOcr(langs) {
-          const key = langs.join('+');
-          if (ocrWorkers[key]) return ocrWorkers[key];
-          progress('Loading the OCR reader and language data (a few MB, first time only)…');
-          await loadScript(CDN.tesseract);
-          ocrWorkers[key] = (async () => {
-            const worker = await window.Tesseract.createWorker(langs);
-            await worker.setParameters(OCR_AUTO_LAYOUT);
-            return worker;
-          })();
-          return ocrWorkers[key];
-        }
-        /**
-         * Khmer-first OCR of one image (a file, blob or canvas). Pass `dpi` for images that
-         * don't carry their resolution (a drawn PDF page): without it Tesseract guesses,
-         * and its layout analysis drops table rows.
-         */
-        async function recognise(image, name, dpi = 0) {
-          const read = async (langs) => {
-            const worker = await getOcr(langs);
-            await worker.setParameters({ user_defined_dpi: String(dpi) });
-            return (await worker.recognize(image)).data;
-          };
-          let data = await read(['khm']);
-          // Not clearly Khmer (an English or mixed screenshot): read it again with English
-          // too and keep whichever reading Tesseract is more confident about.
-          if (khmerRatio(data.text ?? '') < 0.6) {
-            progress(`Reading ${name} again with English…`);
-            const mixed = await read(['khm', 'eng']);
-            if ((mixed.confidence ?? 0) > (data.confidence ?? 0)) data = mixed;
-          }
-          return data.text ?? '';
-        }
-        async function ocrImage(blob, name) {
-          progress(`Reading ${name} with OCR…`);
-          return { pages: [await recognise(blob, name)], kind: 'image', ocr: true };
-        }
+        // The text inside Khmer PDFs is usually damaged (missing or reordered vowel signs, legacy
+        // fonts), and OCR of pages or photos makes mistakes and loses the paragraphs, so both are
+        // turned away.
+        const NO_PDF = "PDFs aren't supported, because Khmer text rarely comes out of them cleanly.";
+        const NO_IMAGE = "Photos and screenshots aren't supported, because Khmer text can't be read from them reliably.";
 
-        /*
-         * PDFs: the text stored inside Khmer PDFs is usually damaged (missing or reordered
-         * vowel signs, legacy fonts), and scanned PDFs have none. So every page is drawn
-         * as an image and read with OCR instead, which works the same for both.
-         */
-        const PDF_DPI = 300; // as sharp as a good scan; about 1.3 s per page
-        async function readPdf(buf, name) {
-          progress(`Opening ${name}…`);
-          const pdfjs = await import(`${CDN.pdf}pdf.min.mjs`);
-          pdfjs.GlobalWorkerOptions.workerSrc = `${CDN.pdf}pdf.worker.min.mjs`;
-          const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
-          const pages = [];
-          const started = performance.now();
-          for (let n = 1; n <= pdf.numPages; n++) {
-            const done = n - 1;
-            const left = done ? Math.round(((performance.now() - started) / done) * (pdf.numPages - done) / 1000) : null;
-            progress(`Reading ${name} with OCR: page ${n} of ${pdf.numPages}${left ? `, about ${left} s left` : ''}`);
-            const page = await pdf.getPage(n);
-            const viewport = page.getViewport({ scale: PDF_DPI / 72 });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(viewport.width);
-            canvas.height = Math.round(viewport.height);
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#fff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport }).promise;
-            pages.push(await recognise(canvas, name, PDF_DPI));
-            canvas.width = canvas.height = 0; // free the page image
-            page.cleanup();
-          }
-          await pdf.destroy();
-          return { pages, kind: 'pdf', unit: 'Page', ocr: true };
-        }
         /* ---------- Adding files, links and text ---------- */
-        const IMAGE = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'];
+        const IMAGE = ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif', 'heic', 'heif', 'avif', 'tif', 'tiff', 'svg'];
         async function readFile(file) {
           const ext = file.name.toLowerCase().split('.').pop();
-          if (ext === 'pdf') return readPdf(await file.arrayBuffer(), file.name);
+          if (ext === 'pdf') throw new Error(`${NO_PDF} Open the Word file (.docx) instead, or paste the text.`);
           if (ext === 'docx') return readDocx(await file.arrayBuffer());
           if (ext === 'pptx') return readPptx(await file.arrayBuffer());
           if (ext === 'xlsx') return readXlsx(await file.arrayBuffer());
           if (['odt', 'odp', 'ods'].includes(ext)) return readOdf(await file.arrayBuffer(), ext);
           if (ext === 'epub') return readEpub(await file.arrayBuffer());
-          if (IMAGE.includes(ext)) return ocrImage(file, file.name);
+          if (IMAGE.includes(ext) || file.type.startsWith('image/')) throw new Error(`${NO_IMAGE} Paste the text, or link to the page it came from.`);
           if (['doc', 'ppt', 'xls'].includes(ext)) throw new Error(`Old .${ext} files can't be read. Save it as .${ext}x first.`);
           const text = await file.text();
           if (['html', 'htm', 'xhtml'].includes(ext)) return readHtml(text);
@@ -1149,7 +1507,8 @@ for (const hit of hits) {
             const finalUrl = res.headers.get('X-Final-Url') || url.href;
             const buf = await res.arrayBuffer();
             let read;
-            if (type.includes('pdf') || /\.pdf($|\?)/i.test(finalUrl)) read = await readPdf(buf, url.hostname);
+            if (type.includes('pdf') || /\.pdf($|\?)/i.test(finalUrl)) throw new Error(`${NO_PDF} Link to the web page instead.`);
+            else if (type.startsWith('image/')) throw new Error(`${NO_IMAGE} Link to the web page instead.`);
             else {
               const charset = /charset=([\w-]+)/.exec(type)?.[1] ?? 'utf-8';
               let text;
