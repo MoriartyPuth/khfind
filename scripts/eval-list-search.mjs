@@ -192,3 +192,28 @@ function measure(name, queries, negatives) {
 const half = (list, k) => list.filter((_, i) => i % 2 === k);
 measure('tune', half(QUERIES, 0), half(NEGATIVES, 0));
 measure('test', half(QUERIES, 1), half(NEGATIVES, 1));
+
+// People search while still typing, and add words the record doesn't have.
+function measureLoose(name, queries) {
+  const total = { typed: 0, typedFound: 0, extra: 0, extraTop: 0 };
+  for (const [q, ok] of queries) {
+    if (!/^[a-z ]+$/.test(q)) continue;
+    const right = (r) => ok.some((a) => norm(r.item).includes(norm(a)));
+    for (let n = 2; n <= Math.min(6, q.length - 1); n++) {
+      if (q[n - 1] === ' ') continue;
+      const found = index.search(q.slice(0, n)).slice(0, 5).some(right);
+      total.typed++; total.typedFound += found;
+      if (verbose && !found) console.log(`  half typed "${q.slice(0, n)}" (${q}): not in the first 5`);
+    }
+    for (const word of ['city', 'hotel', 'shop']) {
+      const [best] = index.search(`${q} ${word}`);
+      const isTop = best !== undefined && right(best);
+      total.extra++; total.extraTop += isTop;
+      if (verbose && !isTop) console.log(`  extra word "${q} ${word}": ${best ? best.item : 'nothing'}`);
+    }
+  }
+  const pct = (a, b) => `${((100 * a) / b).toFixed(1)}%`;
+  console.log(`${name.padEnd(5)} half typed (2-6 letters): right one in the first 5 ${pct(total.typedFound, total.typed)}; extra word: best result right ${pct(total.extraTop, total.extra)}`);
+}
+measureLoose('tune', half(QUERIES, 0));
+measureLoose('test', half(QUERIES, 1));
