@@ -88,7 +88,7 @@ export default {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; khmer-fuzzy-reader/1.0)',
-          Accept: 'text/html,application/xhtml+xml,application/pdf,text/plain;q=0.9,*/*;q=0.5',
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5',
           'Accept-Language': 'km,en;q=0.8',
         },
       });
