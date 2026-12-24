@@ -134,6 +134,7 @@
     "eval": "npm run build && node scripts/eval-text-search.mjs",
     "eval:list": "npm run build && node scripts/eval-list-search.mjs",
     "deploy": "npm run build:site && npm --prefix worker run deploy",
+    "extension:build": "npm run build && node scripts/extension.mjs",
     "addin:build": "npm run build && node scripts/addin.mjs build",
     "addin:serve": "npm run build && node scripts/addin.mjs serve",
     "addin:sideload": "node scripts/addin.mjs sideload",
