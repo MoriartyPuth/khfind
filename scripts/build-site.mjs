@@ -39,7 +39,7 @@ for (const [from, to] of swaps) {
 writeFileSync(join(out, 'index.html'), html);
 cpSync(lib, join(out, 'khmer-fuzzy.js'));
 cpSync(join(root, 'demo', 'readers.js'), join(out, 'readers.js'));
-cpSync(join(root, 'demo', 'vendor'), join(out, 'vendor'), { recursive: true });
+for (const folder of ['vendor', 'fonts']) cpSync(join(root, 'demo', folder), join(out, folder), { recursive: true });
 for (const f of ['sample-khmer.docx']) {
   cpSync(join(root, 'tests', 'fixtures', f), join(out, 'samples', f));
 }

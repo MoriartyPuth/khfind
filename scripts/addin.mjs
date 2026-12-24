@@ -3,10 +3,10 @@
 //   node scripts/addin.mjs serve      build, then serve it at http://localhost:3100
 //   node scripts/addin.mjs sideload   put the manifest where Word for Mac looks for test add-ins
 //   node scripts/addin.mjs unload     remove it again
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { dirname, extname, join, normalize } from 'node:path';
+import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,9 +30,13 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 function serve() {
   build();
   createServer((req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
-    const file = join(out, path || 'taskpane.html');
-    if (!file.startsWith(out) || !existsSync(file)) {
+    let file = null;
+    try {
+      const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
+      const wanted = join(out, path || 'taskpane.html');
+      if (wanted.startsWith(out + sep) && statSync(wanted).isFile()) file = wanted;
+    } catch { /* no such file, or not a real address (/%zz, /%00) */ }
+    if (!file) {
       res.writeHead(404).end('Not found');
       return;
     }

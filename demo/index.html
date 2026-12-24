@@ -6,14 +6,12 @@
     <title>Khmer text search</title>
     <meta
       name="claude:search"
-      content="Paste Khmer text from Facebook, Telegram, news sites or Word and search it by sound with the khmer-fuzzy library. Pasted text is cleaned automatically (invisible spaces, split vowels, misordered marks); type Khmer, Khmerglish or English to find every place a word appears, highlighted. Files, web links and photos (OCR) also work. Clean light and dark search interface with grouped results and a page viewer."
+      content="Paste Khmer text from Facebook, Telegram, news sites or Word and search it by sound with the khmer-fuzzy library. Pasted text is cleaned automatically (invisible spaces, split vowels, misordered marks); type Khmer, Khmerglish or English to find every place a word appears, highlighted. Office files, e-books and web links also work. Clean light and dark search interface with grouped results and a page viewer."
     />
     <script>
       try { const t = localStorage.getItem('khmer-fuzzy-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+    <link href="./fonts/kantumruy-pro.css" rel="stylesheet" />
     <style>
       /* VOICE everyday tool, quiet and exact, in the spirit of text-search-engine's demo
          IDEA a search box over your own pile of Khmer documents: add sources, then ask "where does this sound appear?"
