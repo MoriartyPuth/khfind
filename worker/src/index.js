@@ -1,12 +1,14 @@
 /**
- * khfind reader proxy.
+ * The khfind site. Cloudflare serves the pages in ../site itself; this code only gets the
+ * addresses that aren't a page.
  *
- * Browsers can't fetch other websites from a page (CORS), so the demo asks this Worker
- * to fetch an article or file for it:  GET /fetch?url=https://example.com/article
+ * Browsers can't fetch other websites from a page (CORS), so the search tool asks this
+ * Worker to fetch an article for it:  GET /fetch?url=https://example.com/article
  *
  * What keeps it from being used as an open proxy:
- * - Browsers may only call it from the sites in ALLOWED_ORIGINS. Other programs can fake
- *   that, so each visitor also gets a limited number of imports a minute (LIMITER).
+ * - Browsers may only call it from this site, or from the ones in ALLOWED_ORIGINS (for local
+ *   work). Other programs can fake that, so each visitor also gets a limited number of
+ *   imports a minute (LIMITER).
  * - It only visits ordinary public site names, and checks every redirect before following it.
  * - It only passes on text pages, with a cap on size and time.
  * It keeps no logs of its own and stores nothing.
@@ -30,6 +32,17 @@ function allowedOrigins(env) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+}
+
+/** Whether one of this site's own pages is asking. Browsers send no Origin for that. */
+function fromThisSite(request) {
+  const site = request.headers.get('Sec-Fetch-Site');
+  if (site) return site === 'same-origin';
+  try { // browsers from before 2023
+    return new URL(request.headers.get('Referer')).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
 }
 
 function cors(origin) {
@@ -160,12 +173,9 @@ export default {
       return okOrigin ? new Response(null, { status: 204, headers: cors(okOrigin) }) : fail(403, 'Origin not allowed.');
     }
     const { pathname, searchParams, hostname } = new URL(request.url);
-    if (pathname === '/' || pathname === '/health') {
-      return new Response('khfind reader proxy is running.\n', { headers: { 'Content-Type': 'text/plain' } });
-    }
-    if (pathname !== '/fetch') return fail(404, 'Not found.', okOrigin);
+    if (pathname !== '/fetch') return env.ASSETS ? env.ASSETS.fetch(request) : fail(404, 'Not found.', okOrigin); // the 404 page
     if (request.method !== 'GET') return fail(405, 'Only GET is supported.', okOrigin);
-    if (!okOrigin) return fail(403, 'This proxy only serves the khfind demo.');
+    if (!okOrigin && !fromThisSite(request)) return fail(403, 'Only the khfind site can import pages here.');
 
     try {
       // Without the limiter this would be open to abuse, so a missing one stops it.
@@ -182,7 +192,7 @@ export default {
           // Someone else's page: if it is ever opened directly, it must not run as part of this site.
           'Content-Security-Policy': "sandbox; default-src 'none'",
           'X-Content-Type-Options': 'nosniff',
-          ...cors(okOrigin),
+          ...(okOrigin ? cors(okOrigin) : {}),
         },
       });
     } catch (err) {

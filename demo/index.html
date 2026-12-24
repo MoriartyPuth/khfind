@@ -376,8 +376,9 @@ for (const hit of hits) {
       import { NO_IMAGE, NO_PDF, readFile, readHtml, readingText } from './readers.js';
 
       {
-        // Reader proxy (Cloudflare Worker in /worker). Local dev: `npm run dev` in worker/.
-        const READER_PROXY = 'http://127.0.0.1:8787';
+        // The web link importer (worker/) answers on the same address as the site. When the files
+        // are opened from a plain local server on port 3000, it runs next to it on 8787.
+        const READER_PROXY = location.port === '3000' ? 'http://127.0.0.1:8787' : '';
         const LIBRARY = '../dist/index.js';
 
         const $ = (id) => document.getElementById(id);
