@@ -137,6 +137,19 @@ describe('web link importer', () => {
     expect(used).toEqual(['203.0.113.7', '2001:db8:1:2', '2001:db8:1:2', '2001:db8:0:0']);
   });
 
+  it('serves the pages of its own site, which send no Origin', async () => {
+    const own = async (headers: Record<string, string>) => (await ask('https://news.com/a', { headers: { Origin: '', ...headers }, e: { LIMITER: env(true).LIMITER } })).status;
+    expect(await own({ 'Sec-Fetch-Site': 'same-origin' })).toBe(200);
+    expect(await own({ Referer: 'https://reader.example.com/demo/' })).toBe(200);
+    visited.length = 0;
+    expect(await own({ 'Sec-Fetch-Site': 'cross-site', Referer: 'https://reader.example.com/demo/' })).toBe(403);
+    expect(await own({ 'Sec-Fetch-Site': 'same-site' })).toBe(403);
+    expect(await own({ 'Sec-Fetch-Site': 'none' })).toBe(403);
+    expect(await own({ Referer: 'https://evil.com/' })).toBe(403);
+    expect(await own({})).toBe(403);
+    expect(visited).toEqual([]);
+  });
+
   it('serves only the listed sites', async () => {
     const res = await ask('https://news.com/a', { headers: { Origin: 'https://evil.com' } });
     expect(res.status).toBe(403);

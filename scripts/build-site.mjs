@@ -1,6 +1,5 @@
 // Builds the public site into site/: the showcase pages (showcase/) with the demo at demo/.
-// Run `npm run build` first. Set READER_PROXY_URL to the deployed Cloudflare Worker
-// (e.g. https://khfind-reader.<you>.workers.dev) so web-link import works online.
+// Run `npm run build` first. worker/ serves the result, with the web link importer at /fetch.
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,12 +14,6 @@ if (!existsSync(lib)) {
   process.exit(1);
 }
 
-const proxy = process.env.READER_PROXY_URL?.replace(/\/+$/, '');
-if (proxy && !/^https:\/\//.test(proxy)) {
-  console.error('READER_PROXY_URL must be an https:// address.');
-  process.exit(1);
-}
-
 rmSync(site, { recursive: true, force: true });
 cpSync(join(root, 'showcase'), site, { recursive: true });
 mkdirSync(out, { recursive: true });
@@ -31,7 +24,6 @@ const swaps = [
   ["const LIBRARY = '../dist/index.js'", "const LIBRARY = './khfind.js'"],
   ['href="../showcase/', 'href="../'],
 ];
-if (proxy) swaps.push(["const READER_PROXY = 'http://127.0.0.1:8787';", `const READER_PROXY = '${proxy}';`]);
 for (const [from, to] of swaps) {
   if (!html.includes(from)) {
     console.error(`demo/index.html no longer contains ${from}; update scripts/build-site.mjs.`);
@@ -43,7 +35,19 @@ writeFileSync(join(out, 'index.html'), html);
 cpSync(lib, join(out, 'khfind.js'));
 cpSync(join(root, 'demo', 'readers.js'), join(out, 'readers.js'));
 for (const folder of ['vendor', 'fonts']) cpSync(join(root, 'demo', folder), join(out, folder), { recursive: true });
-writeFileSync(join(site, '.nojekyll'), '');
+// Sent with every page by Cloudflare.
+writeFileSync(join(site, '_headers'), `/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+`);
+
+// One icon for every page.
+const icon = `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(readFileSync(join(root, 'showcase', 'assets', 'icon.svg'), 'utf8').trim())}">`;
+for (const file of readdirSync(site, { recursive: true }).filter((f) => f.endsWith('.html'))) {
+  const page = join(site, file);
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/(<title>)/, () => `${icon}\n<title>`));
+}
 
 // Version the local CSS and JS links, so a new page never runs with old cached files.
 for (const file of readdirSync(site, { recursive: true }).filter((f) => f.endsWith('.html') && !f.startsWith('demo'))) {
@@ -53,4 +57,4 @@ for (const file of readdirSync(site, { recursive: true }).filter((f) => f.endsWi
     return `${attr}="${link}?v=${hash}"`;
   }));
 }
-console.log(`Built site/ with web-link import via ${proxy ?? 'http://127.0.0.1:8787 (local Worker; set READER_PROXY_URL for production)'}`);
+console.log('Built site/');

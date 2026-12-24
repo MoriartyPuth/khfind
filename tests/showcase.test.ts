@@ -10,7 +10,7 @@ import * as library from '../src/index.js';
 
 const ROOT = 'showcase/';
 const read = (path: string): string => readFileSync(ROOT + path, 'utf8');
-const pages: string[] = readdirSync(ROOT, { recursive: true }).filter((f: string) => f.endsWith('.html'));
+const pages: string[] = readdirSync(ROOT, { recursive: true }).filter((f: string) => f.endsWith('.html') && f !== '404.html');
 const parse = (path: string): Document => new DOMParser().parseFromString(read(path), 'text/html');
 
 describe('showcase site', () => {

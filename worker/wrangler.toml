@@ -1,10 +1,15 @@
-name = "khfind-reader"
+# The whole site: the pages built into ../site, and the web link importer at /fetch.
+name = "khfind"
 main = "src/index.js"
 compatibility_date = "2025-11-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "khfind.puthcambo.dev", custom_domain = true }]
 
-[vars]
-# Sites allowed to use this proxy (comma-separated). Add your live demo's origin here.
-ALLOWED_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000,https://moriartyputh.github.io"
+[assets]
+directory = "../site"
+binding = "ASSETS"
+not_found_handling = "404-page"
 
 # How many pages one visitor may import. Many phones in Cambodia share one address, so
 # this leaves room for a few people behind the same one.

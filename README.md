@@ -106,8 +106,7 @@ Everything is also exported from `khfind`, and every option is documented in the
 
 ## Also in this repo
 
-- **Website** (`showcase/`): home page, docs and case studies, with the demo at `demo/`. Run `npm run build:site && python3 -m http.server 3000`, then open `http://localhost:3000/site/`.
-- **Demo** (`demo/`): paste text, or open Word files and web links. Run `npm run build && python3 -m http.server 3000`, then open `http://localhost:3000/demo/index.html`. Web links also need the proxy in `worker/` (`npm install && npm run dev` there).
+- **Website** (`showcase/`): home page, docs and case studies, with the search tool from `demo/`. `worker/` serves it on Cloudflare and fetches web links for the search tool. To run it all, use `npm run build:site`, then `npm install && npm run dev` in `worker/`, and open `http://localhost:8787`.
 - **Word add-in** (`word-addin/`): a *Find by Sound* panel inside Word. To try it on a Mac, run `npm run addin:serve`, then `npm run addin:sideload` in a second terminal, and restart Word.
 
 ## Develop
