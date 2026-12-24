@@ -354,9 +354,11 @@ describe('helper scripts', () => {
     expect(createHash('sha256').update(readFileSync(`demo/vendor/${name}`)).digest('hex')).toBe(sum);
   });
 
-  it('come from this site only', () => {
+  it('and the font come from this site only', () => {
     const page = read('demo/index.html');
     expect(page.match(/<script[^>]+src=/g)).toBeNull();
+    expect(page.match(/<link[^>]+href="https?:/g)).toBeNull();
+    expect(read('demo/fonts/kantumruy-pro.css')).not.toMatch(/https?:/);
     for (const code of [page, read('demo/readers.js')]) expect(code).not.toMatch(/jsdelivr|unpkg|cdnjs|import\s*\(?\s*['"]https?:/);
   });
 });

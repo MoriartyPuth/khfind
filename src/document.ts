@@ -69,8 +69,9 @@ function passageAround(page: string, hit: KhmerTextMatch, maxLen: number): Khmer
  * like `query`. Each hit comes with its page, its position in the page and the sentence
  * around it, so you can show results like a search engine and highlight them.
  *
- * Getting the text out of a file is up to you: read `.txt` directly, unzip `.docx`
- * (`word/document.xml`), or use pdf.js for `.pdf`. See the README for examples.
+ * Getting the text out of a file is up to you: read `.txt` directly, or unzip `.docx`
+ * (`word/document.xml`). `demo/readers.js` does this for many kinds of files. Avoid PDFs:
+ * Khmer text rarely comes out of them cleanly (see `checkExtractedKhmer`).
  *
  * @example
  * const hits = searchDocument(pages, 'phnom penh');
@@ -122,10 +123,10 @@ export interface SearchDocumentsOptions extends Omit<SearchDocumentOptions, 'lim
  *
  * @example
  * const hits = searchDocuments(
- *   [{ name: 'report.pdf', pages: pdfPages }, { name: 'News article', pages: articleText }],
+ *   [{ name: 'report.docx', pages: reportPages }, { name: 'News article', pages: articleText }],
  *   'phnom penh',
  * );
- * hits[0].document.name   // 'report.pdf'
+ * hits[0].document.name   // 'report.docx'
  */
 export function searchDocuments<D extends KhmerSearchableDocument>(
   documents: readonly D[],

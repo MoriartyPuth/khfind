@@ -1,5 +1,7 @@
-import { bench, describe } from 'vitest';
-import { createKhmerSearch } from '../src/search.js';
+import { describe, test } from 'vitest';
+// The built library, as people use it: measuring the separate source files adds overhead.
+// @ts-ignore -- made by `npm run build`
+import { createKhmerSearch } from '../dist/index.js';
 
 const seeds = [
   'សួស្តី', 'ភ្នំពេញ', 'សៀមរាប', 'ព្រៃវែង', 'កំពង់ចាម', 'ផ្សារថ្មី', 'អរគុណ',
@@ -20,15 +22,19 @@ for (const size of [10_000, 50_000]) {
   const data = makeDataset(size);
 
   describe(`${size.toLocaleString('en-US')} records`, () => {
-    bench('build index', () => {
-      createKhmerSearch(data, { keys: ['title'] });
-    });
+    test('build index', async ({ bench }) => {
+      await bench('build index', () => {
+        createKhmerSearch(data, { keys: ['title'] });
+      }).run();
+    }, 60_000);
 
     const index = createKhmerSearch(data, { keys: ['title'], threshold: 0.45, limit: 20 });
     for (const q of queries) {
-      bench(`search "${q}"`, () => {
-        index.search(q);
-      });
+      test(`search "${q}"`, async ({ bench }) => {
+        await bench(`search "${q}"`, () => {
+          index.search(q);
+        }).run();
+      }, 60_000);
     }
   });
 }
