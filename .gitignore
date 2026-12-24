@@ -8,3 +8,4 @@ coverage/
 site/
 .eval-cache/
 word-addin/build/
+browser-extension/build/

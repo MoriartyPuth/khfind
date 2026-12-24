@@ -109,6 +109,7 @@ Everything is also exported from `khfind`, and every option is documented in the
 ## Also in this repo
 
 - **Website** (`showcase/`), live at [khfind.puthcambo.dev](https://khfind.puthcambo.dev): home page, docs and case studies, with the search tool from `demo/`. `worker/` serves it on Cloudflare and fetches web links for the search tool. To run it all, use `npm run build:site`, then `npm install && npm run dev` in `worker/`, and open `http://localhost:8787`.
+- **Browser extension** (`browser-extension/`): a search bar that finds Khmer by sound on any page, a test version. Run `npm run extension:build`, open `chrome://extensions` in Chrome, Edge or Brave, turn on **Developer mode**, choose **Load unpacked** and pick `browser-extension/build`. Open the bar with its toolbar button or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>. Pages are searched on your device: the extension makes no network requests.
 - **Word add-in** (`word-addin/`): a *Find by Sound* panel inside Word. To try it on a Mac, run `npm run addin:serve`, then `npm run addin:sideload` in a second terminal, and restart Word.
 
 ## Develop
