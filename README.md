@@ -2,6 +2,8 @@
 
 **Search Khmer by sound.** Type `pnom pen`, `Phnom Penh` or `ភ្នំពេញ` and find the same word, however it was spelled.
 
+**[Try it in your browser](https://khfind.puthcambo.dev/demo/)** · [Website](https://khfind.puthcambo.dev) · [Docs](https://khfind.puthcambo.dev/docs/) · [Case studies](https://khfind.puthcambo.dev/case-studies/)
+
 [![npm](https://img.shields.io/npm/v/khfind)](https://www.npmjs.com/package/khfind) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Khmer has no spaces between words, several ways to type the same syllable, and no standard romanisation. Ordinary fuzzy search breaks on all three. khfind compares how words *sound* instead.
@@ -106,7 +108,7 @@ Everything is also exported from `khfind`, and every option is documented in the
 
 ## Also in this repo
 
-- **Website** (`showcase/`): home page, docs and case studies, with the search tool from `demo/`. `worker/` serves it on Cloudflare and fetches web links for the search tool. To run it all, use `npm run build:site`, then `npm install && npm run dev` in `worker/`, and open `http://localhost:8787`.
+- **Website** (`showcase/`), live at [khfind.puthcambo.dev](https://khfind.puthcambo.dev): home page, docs and case studies, with the search tool from `demo/`. `worker/` serves it on Cloudflare and fetches web links for the search tool. To run it all, use `npm run build:site`, then `npm install && npm run dev` in `worker/`, and open `http://localhost:8787`.
 - **Word add-in** (`word-addin/`): a *Find by Sound* panel inside Word. To try it on a Mac, run `npm run addin:serve`, then `npm run addin:sideload` in a second terminal, and restart Word.
 
 ## Develop
