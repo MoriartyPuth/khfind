@@ -2,7 +2,7 @@
 
 **Search Khmer by sound.** Type `pnom pen`, `Phnom Penh` or `ភ្នំពេញ` and find the same word, however it was spelled.
 
-![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![npm](https://img.shields.io/npm/v/khmer-fuzzy)](https://www.npmjs.com/package/khmer-fuzzy) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Khmer has no spaces between words, several ways to type the same syllable, and no standard romanisation. Ordinary fuzzy search breaks on all three. khmer-fuzzy compares how words *sound* instead.
 
@@ -18,7 +18,13 @@ Khmer has no spaces between words, several ways to type the same syllable, and n
 npm install khmer-fuzzy
 ```
 
-It needs Node.js 18 or newer, or any current browser.
+It needs Node.js 18 or newer, or any current browser. On a plain web page, import it without installing anything:
+
+```html
+<script type="module">
+  import { findMatches } from 'https://cdn.jsdelivr.net/npm/khmer-fuzzy@1/dist/index.js';
+</script>
+```
 
 ## Use it
 

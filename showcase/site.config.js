@@ -4,7 +4,8 @@ window.SITE = {
   native: 'ស្វែងរកតាមសំឡេង', // "search by sound"
   nativeLang: 'km',
   github: 'https://github.com/MoriartyPuth/khmer-fuzzy',
-  install: '', // not on npm yet
+  npm: 'https://www.npmjs.com/package/khmer-fuzzy',
+  install: 'npm install khmer-fuzzy',
 
   // Accent colour for light and dark mode, and the text colour that sits on top of it. Same crimson as khpdf and Neam.
   accent: { light: '#b3192d', onLight: '#ffffff', dark: '#ff6b7d', onDark: '#1a0b0e' },

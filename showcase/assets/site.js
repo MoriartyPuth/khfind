@@ -24,6 +24,7 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
     theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
     gh: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></svg>',
+    npm: '<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M3 3h18v18H3zM6.5 6.5v11H12v-8h3v8h2.5v-11z"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
   };
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -38,6 +39,7 @@
     <span class="hspace"></span>
     <button class="searchbtn" type="button" aria-label="Search the docs">${icons.search}<span>Search…</span><kbd>${mac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></button>
     ${SITE.github ? `<a class="iconbtn" href="${esc(SITE.github)}" aria-label="${esc(SITE.name)} on GitHub" title="GitHub">${icons.gh}</a>` : ''}
+    ${SITE.npm ? `<a class="iconbtn npm" href="${esc(SITE.npm)}" aria-label="${esc(SITE.name)} on npm" title="npm">${icons.npm}</a>` : ''}
     <button class="iconbtn" type="button" id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">${icons.theme}</button>
   </div>`;
   body.prepend(header);

@@ -16,6 +16,7 @@
 .overview .ink span{transition:transform .2s}
 .overview .ink:hover span{transform:translateX(3px)}
 .overview .install{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 10px 0 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);font:14px var(--mono)}
+.overview .heroacts + .install{margin-top:14px}
 .overview .install code{font:inherit}
 .overview .install b{color:var(--faint);font-weight:400}
 
