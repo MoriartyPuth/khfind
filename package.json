@@ -1,15 +1,18 @@
 {
   "name": "khmer-fuzzy",
   "version": "1.0.0",
-  "description": "Zero-dependency TypeScript library for generalized Khmer language processing and Khmer Phonetic Fuzzy Search.",
+  "description": "Search Khmer by sound: find ភ្នំពេញ by typing \"pnom pen\". Fuzzy search for lists, text and documents, plus Khmer text tools. No dependencies.",
   "keywords": [
     "khmer",
     "cambodia",
-    "phonetic",
+    "cambodian",
+    "search",
     "fuzzy-search",
+    "phonetic",
+    "romanization",
     "khmerglish",
     "unicode",
-    "syllable",
+    "normalization",
     "nlp",
     "typescript"
   ],
@@ -21,56 +24,105 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./search": {
-      "types": "./dist/search.d.ts",
-      "import": "./dist/search.js",
-      "require": "./dist/search.cjs"
+      "import": {
+        "types": "./dist/search.d.ts",
+        "default": "./dist/search.js"
+      },
+      "require": {
+        "types": "./dist/search.d.cts",
+        "default": "./dist/search.cjs"
+      }
     },
     "./match": {
-      "types": "./dist/match.d.ts",
-      "import": "./dist/match.js",
-      "require": "./dist/match.cjs"
+      "import": {
+        "types": "./dist/match.d.ts",
+        "default": "./dist/match.js"
+      },
+      "require": {
+        "types": "./dist/match.d.cts",
+        "default": "./dist/match.cjs"
+      }
     },
     "./document": {
-      "types": "./dist/document.d.ts",
-      "import": "./dist/document.js",
-      "require": "./dist/document.cjs"
+      "import": {
+        "types": "./dist/document.d.ts",
+        "default": "./dist/document.js"
+      },
+      "require": {
+        "types": "./dist/document.d.cts",
+        "default": "./dist/document.cjs"
+      }
     },
     "./normalizer": {
-      "types": "./dist/normalizer.d.ts",
-      "import": "./dist/normalizer.js",
-      "require": "./dist/normalizer.cjs"
+      "import": {
+        "types": "./dist/normalizer.d.ts",
+        "default": "./dist/normalizer.js"
+      },
+      "require": {
+        "types": "./dist/normalizer.d.cts",
+        "default": "./dist/normalizer.cjs"
+      }
     },
     "./syllables": {
-      "types": "./dist/syllables.d.ts",
-      "import": "./dist/syllables.js",
-      "require": "./dist/syllables.cjs"
+      "import": {
+        "types": "./dist/syllables.d.ts",
+        "default": "./dist/syllables.js"
+      },
+      "require": {
+        "types": "./dist/syllables.d.cts",
+        "default": "./dist/syllables.cjs"
+      }
     },
     "./numbers": {
-      "types": "./dist/numbers.d.ts",
-      "import": "./dist/numbers.js",
-      "require": "./dist/numbers.cjs"
+      "import": {
+        "types": "./dist/numbers.d.ts",
+        "default": "./dist/numbers.js"
+      },
+      "require": {
+        "types": "./dist/numbers.d.cts",
+        "default": "./dist/numbers.cjs"
+      }
     },
     "./calendar": {
-      "types": "./dist/calendar.d.ts",
-      "import": "./dist/calendar.js",
-      "require": "./dist/calendar.cjs"
+      "import": {
+        "types": "./dist/calendar.d.ts",
+        "default": "./dist/calendar.js"
+      },
+      "require": {
+        "types": "./dist/calendar.d.cts",
+        "default": "./dist/calendar.cjs"
+      }
     },
     "./pipeline": {
-      "types": "./dist/pipeline.d.ts",
-      "import": "./dist/pipeline.js",
-      "require": "./dist/pipeline.cjs"
-    }
+      "import": {
+        "types": "./dist/pipeline.d.ts",
+        "default": "./dist/pipeline.js"
+      },
+      "require": {
+        "types": "./dist/pipeline.d.cts",
+        "default": "./dist/pipeline.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
@@ -84,7 +136,8 @@
     "addin:build": "npm run build && node scripts/addin.mjs build",
     "addin:serve": "npm run build && node scripts/addin.mjs serve",
     "addin:sideload": "node scripts/addin.mjs sideload",
-    "addin:unload": "node scripts/addin.mjs unload"
+    "addin:unload": "node scripts/addin.mjs unload",
+    "prepublishOnly": "npm run build && npm test && npm run typecheck"
   },
   "devDependencies": {
     "jsdom": "^31.3.0",
@@ -92,7 +145,7 @@
     "typescript": "^5.7.3",
     "vitest": "^5.1.2"
   },
-  "homepage": "https://moriartyputh.github.io/khmer-fuzzy/",
+  "homepage": "https://github.com/MoriartyPuth/khmer-fuzzy#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MoriartyPuth/khmer-fuzzy.git"

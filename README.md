@@ -14,15 +14,11 @@ Khmer has no spaces between words, several ways to type the same syllable, and n
 
 ## Install
 
-Not on npm yet. Build it from source:
-
 ```bash
-git clone https://github.com/MoriartyPuth/khmer-fuzzy.git
-cd khmer-fuzzy && npm install && npm run build
-
-# then, in your project
-npm install ../khmer-fuzzy
+npm install khmer-fuzzy
 ```
+
+It needs Node.js 18 or newer, or any current browser.
 
 ## Use it
 
@@ -110,7 +106,11 @@ Everything is also exported from `khmer-fuzzy`, and every option is documented i
 
 ## Develop
 
+Needs Node.js 22.12 or newer.
+
 ```bash
+npm install
+npm run build
 npm test            # unit tests
 npm run typecheck
 npm run eval        # accuracy inside real articles
