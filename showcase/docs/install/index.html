@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install · khmer-fuzzy</title>
-<meta name="description" content="Build khmer-fuzzy from source and add it to a project.">
+<meta name="description" content="Add khmer-fuzzy to a project with npm, or use it on a plain web page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
@@ -17,19 +17,12 @@
 <aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
 <main class="prose">
 <h1>Install</h1>
-<p class="lead">khmer-fuzzy is not on npm yet, so you build it once from the source.</p>
+<p class="lead">One command adds it to your project. It has no dependencies of its own.</p>
 <ol class="steps">
-<li id="source"><b>Build it</b>
-<p>You need Git and Node.js 22.12 or newer.</p>
-<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">git clone https://github.com/MoriartyPuth/khmer-fuzzy.git
-cd khmer-fuzzy
-npm install
-npm run build</pre></div>
-<p>The result is in <code>dist/</code>. It has no dependencies of its own.</p>
-</li>
 <li id="add"><b>Add it to your project</b>
-<p>From your own project's folder, point npm at the folder you just built:</p>
-<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm install ../khmer-fuzzy</pre></div>
+<p>In your project's folder, run:</p>
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm install khmer-fuzzy</pre></div>
+<p>You need Node.js 18 or newer.</p>
 </li>
 <li id="check"><b>Check that it works</b>
 <div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic } from 'khmer-fuzzy';
@@ -38,7 +31,7 @@ toPhonetic('ភ្នំពេញ'); // → 'phnompenh'</pre></div>
 </li>
 </ol>
 <h2 id="page">On a web page, without a build tool</h2>
-<p>Copy <code>dist/index.js</code> next to your page and import it. It is a single file.</p>
+<p>Copy <code>node_modules/khmer-fuzzy/dist/index.js</code> next to your page and import it. It is a single file.</p>
 <div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="text">&lt;p id="text"&gt;ខ្ញុំចង់ទៅភ្នំពេញនៅថ្ងៃស្អែក។&lt;/p&gt;
 &lt;script type="module"&gt;
   import { findMatches, highlight } from './index.js';
@@ -48,6 +41,12 @@ toPhonetic('ភ្នំពេញ'); // → 'phnompenh'</pre></div>
 <p>Open the page through a web server. Browsers don't load modules from a file you double-clicked.</p>
 <h2 id="formats">Import, require and types</h2>
 <p>It works with both <code>import</code> and <code>require</code>, and comes with TypeScript types. To load less code, import from one part, such as <code>khmer-fuzzy/search</code>. The parts are listed in the <a href="../api/#parts">reference</a>.</p>
+<h2 id="source">Build it from the source</h2>
+<p>To change the library itself, you need Git and Node.js 22.12 or newer. The result is in <code>dist/</code>.</p>
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">git clone https://github.com/MoriartyPuth/khmer-fuzzy.git
+cd khmer-fuzzy
+npm install
+npm run build</pre></div>
 
 <nav id="pager" aria-label="Previous and next page"></nav>
 </main>
