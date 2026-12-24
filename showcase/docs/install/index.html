@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Install · khmer-fuzzy</title>
-<meta name="description" content="Add khmer-fuzzy to a project with npm, or use it on a plain web page.">
+<title>Install · khfind</title>
+<meta name="description" content="Add khfind to a project with npm, or use it on a plain web page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
@@ -21,30 +21,30 @@
 <ol class="steps">
 <li id="add"><b>Add it to your project</b>
 <p>In your project's folder, run:</p>
-<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm install khmer-fuzzy</pre></div>
-<p>You need Node.js 18 or newer. The package is <a href="https://www.npmjs.com/package/khmer-fuzzy">khmer-fuzzy on npm</a>.</p>
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm install khfind</pre></div>
+<p>You need Node.js 18 or newer. The package is <a href="https://www.npmjs.com/package/khfind">khfind on npm</a>.</p>
 </li>
 <li id="check"><b>Check that it works</b>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic } from 'khfind';
 
 toPhonetic('ភ្នំពេញ'); // → 'phnompenh'</pre></div>
 </li>
 </ol>
 <h2 id="page">On a web page, without a build tool</h2>
-<p>Import it straight from <a href="https://www.jsdelivr.com/package/npm/khmer-fuzzy">jsDelivr</a>, a free service that hosts npm packages. There is nothing to install.</p>
+<p>Import it straight from <a href="https://www.jsdelivr.com/package/npm/khfind">jsDelivr</a>, a free service that hosts npm packages. There is nothing to install.</p>
 <div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="text">&lt;p id="text"&gt;ខ្ញុំចង់ទៅភ្នំពេញនៅថ្ងៃស្អែក។&lt;/p&gt;
 &lt;script type="module"&gt;
-  import { findMatches, highlight } from 'https://cdn.jsdelivr.net/npm/khmer-fuzzy@1/dist/index.js';
+  import { findMatches, highlight } from 'https://cdn.jsdelivr.net/npm/khfind@1/dist/index.js';
   const p = document.getElementById('text');
   p.innerHTML = highlight(p.textContent, findMatches(p.textContent, 'pnom pen'));
 &lt;/script&gt;</pre></div>
-<p>To host it yourself, copy <code>node_modules/khmer-fuzzy/dist/index.js</code> next to your page and import <code>./index.js</code>. It is a single file. Open the page through a web server then: browsers don't load modules from a file you double-clicked.</p>
+<p>To host it yourself, copy <code>node_modules/khfind/dist/index.js</code> next to your page and import <code>./index.js</code>. It is a single file. Open the page through a web server then: browsers don't load modules from a file you double-clicked.</p>
 <h2 id="formats">Import, require and types</h2>
-<p>It works with both <code>import</code> and <code>require</code>, and comes with TypeScript types. To load less code, import from one part, such as <code>khmer-fuzzy/search</code>. The parts are listed in the <a href="../api/#parts">reference</a>.</p>
+<p>It works with both <code>import</code> and <code>require</code>, and comes with TypeScript types. To load less code, import from one part, such as <code>khfind/search</code>. The parts are listed in the <a href="../api/#parts">reference</a>.</p>
 <h2 id="source">Build it from the source</h2>
 <p>To change the library itself, you need Git and Node.js 22.12 or newer. The result is in <code>dist/</code>.</p>
-<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">git clone https://github.com/MoriartyPuth/khmer-fuzzy.git
-cd khmer-fuzzy
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">git clone https://github.com/MoriartyPuth/khfind.git
+cd khfind
 npm install
 npm run build</pre></div>
 

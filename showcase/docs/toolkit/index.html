@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khmer toolkit · khmer-fuzzy</title>
+<title>Khmer toolkit · khfind</title>
 <meta name="description" content="Clean up Khmer text, split syllables, and write numbers, Riel and dates in Khmer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,29 +20,29 @@
 <p class="lead">The search is built from smaller pieces, and you can use them on their own.</p>
 <h2 id="clean">Clean up text</h2>
 <p><code>normalizeKhmer</code> removes invisible characters, joins vowels typed in two pieces and puts marks in the standard order. Run it on text before you store it.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { normalizeKhmer, normalizeKhmerWithReport } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { normalizeKhmer, normalizeKhmerWithReport } from 'khfind';
 
 normalizeKhmer('ក\u17C1\u17B6\u200Bះ'); // → 'កោះ'
 normalizeKhmerWithReport('ភ្នំ\u200Bពេញ').report.zeroWidth; // → 1</pre></div>
 <div class="note"><b>One thing to know.</b> Invisible spaces also tell browsers and Word where a Khmer line may break. Keep the original for display, or pass <code>keepZeroWidth: true</code>.</div>
 <h2 id="detect">Is it Khmer?</h2>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { isKhmer, khmerRatio } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { isKhmer, khmerRatio } from 'khfind';
 
 isKhmer('សួស្តី'); // → true
 khmerRatio('abខ្ញ'); // → 0.6</pre></div>
 <h2 id="syllables">Split into letter clusters</h2>
 <p>A cluster is a consonant with everything attached to it. It is the smallest unit you can safely cut, for example to shorten a title.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { splitClusters } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { splitClusters } from 'khfind';
 
 splitClusters('ភ្នំពេញ').join(' | '); // → 'ភ្នំ | ពេ | ញ'</pre></div>
 <h2 id="sound">See the sounds</h2>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic, toSkeleton } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic, toSkeleton } from 'khfind';
 
 toPhonetic('សៀមរាប'); // → 'siemreap'
 toSkeleton('សៀមរាប'); // → 'smrp'</pre></div>
 <p>These are for comparing words. They are not an official way to write Khmer in Latin letters.</p>
 <h2 id="numbers">Numbers and Riel</h2>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { numberToWords, formatRiel, toKhmerDigits, toArabicDigits } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { numberToWords, formatRiel, toKhmerDigits, toArabicDigits } from 'khfind';
 
 numberToWords(12500); // → 'មួយម៉ឺនពីរពាន់ប្រាំរយ'
 formatRiel(4000); // → '4,000 ៛'
@@ -50,13 +50,13 @@ formatRiel(4000, { khmerDigits: true, symbol: 'word' }); // → '៤,០០០ �
 toKhmerDigits(2026); // → '២០២៦'
 toArabicDigits('២០២៦'); // → '2026'</pre></div>
 <h2 id="dates">Dates</h2>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { formatKhmerDate } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { formatKhmerDate } from 'khfind';
 
 formatKhmerDate('2026-12-08'); // → 'ថ្ងៃទី៨ ខែធ្នូ ឆ្នាំ២០២៦'
 formatKhmerDate('2026-12-08', { format: 'short' }); // → '៨ ធ្នូ ២០២៦'</pre></div>
 <p>These are Gregorian dates written in Khmer. The Khmer lunar calendar is not supported.</p>
 <h2 id="chain">Chain the steps</h2>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { KhmerPipeline } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { KhmerPipeline } from 'khfind';
 
 const clean = KhmerPipeline.create().normalize().toArabicDigits().trim();
 

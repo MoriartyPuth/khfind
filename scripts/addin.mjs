@@ -14,14 +14,14 @@ const addin = join(root, 'word-addin');
 const out = join(addin, 'build');
 const PORT = 3100;
 const WEF = join(homedir(), 'Library/Containers/com.microsoft.Word/Data/Documents/wef');
-const MANIFEST_COPY = join(WEF, 'khmer-fuzzy-find-by-sound.xml');
+const MANIFEST_COPY = join(WEF, 'khfind-find-by-sound.xml');
 
 function build() {
   const lib = join(root, 'dist', 'index.js');
   if (!existsSync(lib)) throw new Error('dist/index.js is missing. Run `npm run build` first.');
   rmSync(out, { recursive: true, force: true });
   cpSync(join(addin, 'src'), out, { recursive: true });
-  cpSync(lib, join(out, 'khmer-fuzzy.js'));
+  cpSync(lib, join(out, 'khfind.js'));
   console.log('Built word-addin/build/');
 }
 

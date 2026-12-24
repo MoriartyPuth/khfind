@@ -1,5 +1,5 @@
 // The interactive parts of this page. Counts come from data.js; the drawing test runs in your browser.
-import { findMatches, highlight } from '../../demo/khmer-fuzzy.js';
+import { findMatches, highlight } from '../../demo/khfind.js';
 
 const $ = id => document.getElementById(id);
 const { words, bases } = window.STUDY;

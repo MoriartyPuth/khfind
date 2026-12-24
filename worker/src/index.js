@@ -1,5 +1,5 @@
 /**
- * khmer-fuzzy reader proxy.
+ * khfind reader proxy.
  *
  * Browsers can't fetch other websites from a page (CORS), so the demo asks this Worker
  * to fetch an article or file for it:  GET /fetch?url=https://example.com/article
@@ -91,7 +91,7 @@ async function visit(raw, ownHost, signal) {
       redirect: 'manual',
       signal,
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; khmer-fuzzy-reader/1.0)',
+        'User-Agent': 'Mozilla/5.0 (compatible; khfind-reader/1.0)',
         Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5',
         'Accept-Language': 'km,en;q=0.8',
       },
@@ -161,11 +161,11 @@ export default {
     }
     const { pathname, searchParams, hostname } = new URL(request.url);
     if (pathname === '/' || pathname === '/health') {
-      return new Response('khmer-fuzzy reader proxy is running.\n', { headers: { 'Content-Type': 'text/plain' } });
+      return new Response('khfind reader proxy is running.\n', { headers: { 'Content-Type': 'text/plain' } });
     }
     if (pathname !== '/fetch') return fail(404, 'Not found.', okOrigin);
     if (request.method !== 'GET') return fail(405, 'Only GET is supported.', okOrigin);
-    if (!okOrigin) return fail(403, 'This proxy only serves the khmer-fuzzy demo.');
+    if (!okOrigin) return fail(403, 'This proxy only serves the khfind demo.');
 
     try {
       // Without the limiter this would be open to abuse, so a missing one stops it.

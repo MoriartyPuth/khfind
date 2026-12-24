@@ -27,7 +27,7 @@ describe('showcase site', () => {
     for (const pre of parse(path).querySelectorAll('pre[data-lang="js"]:not([data-example])')) {
       const checks: [string, unknown][] = [];
       const code = pre.textContent!
-        .replace(/^import \{(.+?)\} from 'khmer-fuzzy';$/gm, 'const {$1} = library;')
+        .replace(/^import \{(.+?)\} from 'khfind';$/gm, 'const {$1} = library;')
         .replace(/^(.+); \/\/ → (.+)$/gm, (_, call, result) => `check(${JSON.stringify(call)}, ${call}, ${result});`);
       new Function('library', 'check', code)(library, (call: string, got: unknown, shown: unknown) => {
         checks.push([call, shown]);

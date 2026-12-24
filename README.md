@@ -1,10 +1,10 @@
-# khmer-fuzzy
+# khfind
 
 **Search Khmer by sound.** Type `pnom pen`, `Phnom Penh` or `ភ្នំពេញ` and find the same word, however it was spelled.
 
-[![npm](https://img.shields.io/npm/v/khmer-fuzzy)](https://www.npmjs.com/package/khmer-fuzzy) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![npm](https://img.shields.io/npm/v/khfind)](https://www.npmjs.com/package/khfind) ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen) [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Khmer has no spaces between words, several ways to type the same syllable, and no standard romanisation. Ordinary fuzzy search breaks on all three. khmer-fuzzy compares how words *sound* instead.
+Khmer has no spaces between words, several ways to type the same syllable, and no standard romanisation. Ordinary fuzzy search breaks on all three. khfind compares how words *sound* instead.
 
 - **Search lists:** names, products, places, with weighted fields
 - **Search text:** exact positions in the original string, ready to highlight
@@ -15,14 +15,14 @@ Khmer has no spaces between words, several ways to type the same syllable, and n
 ## Install
 
 ```bash
-npm install khmer-fuzzy
+npm install khfind
 ```
 
 It needs Node.js 18 or newer, or any current browser. On a plain web page, import it without installing anything:
 
 ```html
 <script type="module">
-  import { findMatches } from 'https://cdn.jsdelivr.net/npm/khmer-fuzzy@1/dist/index.js';
+  import { findMatches } from 'https://cdn.jsdelivr.net/npm/khfind@1/dist/index.js';
 </script>
 ```
 
@@ -31,7 +31,7 @@ It needs Node.js 18 or newer, or any current browser. On a plain web page, impor
 **Search a list**
 
 ```ts
-import { createKhmerSearch } from 'khmer-fuzzy';
+import { createKhmerSearch } from 'khfind';
 
 const index = createKhmerSearch(
   [{ name: 'ភ្នំពេញ' }, { name: 'សៀមរាប' }, { name: 'បាយសាច់ជ្រូក' }],
@@ -45,7 +45,7 @@ index.search('bay chrouk')[0].item.name; // 'បាយសាច់ជ្រូ�
 **Find and highlight inside text**
 
 ```ts
-import { findMatches, highlight } from 'khmer-fuzzy';
+import { findMatches, highlight } from 'khfind';
 
 const text = 'ខ្ញុំចង់ទៅភ្នំពេញនៅថ្ងៃស្អែក។';
 highlight(text, findMatches(text, 'pnom pen'));
@@ -55,7 +55,7 @@ highlight(text, findMatches(text, 'pnom pen'));
 **Search a document** (one string per page)
 
 ```ts
-import { searchDocument } from 'khmer-fuzzy';
+import { searchDocument } from 'khfind';
 
 const [hit] = searchDocument(['ទំព័រទីមួយ។', 'ខ្ញុំទៅសៀមរាប។'], 'siem reap');
 hit.page;         // 1 (0-based)
@@ -89,16 +89,16 @@ The default adds a small table of known spellings for what sound alone can't sol
 
 | Import from | What you get |
 |---|---|
-| `khmer-fuzzy/search` | `createKhmerSearch`, `toPhonetic`, `toSkeleton`, `parseKhmerSyllables` |
-| `khmer-fuzzy/match` | `findMatches`, `highlight` |
-| `khmer-fuzzy/document` | `searchDocument`, `searchDocuments`, `checkExtractedKhmer` |
-| `khmer-fuzzy/normalizer` | `normalizeKhmer`, `normalizeKhmerWithReport`, `khmerRatio`, `isKhmer` |
-| `khmer-fuzzy/syllables` | `splitClusters` |
-| `khmer-fuzzy/numbers` | `numberToWords`, `formatRiel`, `toKhmerDigits`, `toArabicDigits` |
-| `khmer-fuzzy/calendar` | `formatKhmerDate` |
-| `khmer-fuzzy/pipeline` | `KhmerPipeline`, for chaining the steps above |
+| `khfind/search` | `createKhmerSearch`, `toPhonetic`, `toSkeleton`, `parseKhmerSyllables` |
+| `khfind/match` | `findMatches`, `highlight` |
+| `khfind/document` | `searchDocument`, `searchDocuments`, `checkExtractedKhmer` |
+| `khfind/normalizer` | `normalizeKhmer`, `normalizeKhmerWithReport`, `khmerRatio`, `isKhmer` |
+| `khfind/syllables` | `splitClusters` |
+| `khfind/numbers` | `numberToWords`, `formatRiel`, `toKhmerDigits`, `toArabicDigits` |
+| `khfind/calendar` | `formatKhmerDate` |
+| `khfind/pipeline` | `KhmerPipeline`, for chaining the steps above |
 
-Everything is also exported from `khmer-fuzzy`, and every option is documented in the types.
+Everything is also exported from `khfind`, and every option is documented in the types.
 
 **Tuning:** scores run from `0` (exact) to `1`. Raise `threshold` for looser matches, lower it for stricter ones. The default is `0.45` for lists and `0.12` inside text.
 

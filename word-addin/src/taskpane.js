@@ -1,10 +1,10 @@
-import { DEFAULT_TEXT_THRESHOLD, highlight, knownSpellingsFor, searchDocument } from './khmer-fuzzy.js';
+import { DEFAULT_TEXT_THRESHOLD, highlight, knownSpellingsFor, searchDocument } from './khfind.js';
 import { addPlaces, findPlace, occurrenceIndex, toPlaces } from './places.js';
 
 /*
  * Find by sound for Word.
  *
- * The document is read paragraph by paragraph and searched with khmer-fuzzy. Each hit
+ * The document is read paragraph by paragraph and searched with khfind. Each hit
  * says which paragraph it is in and where; to act on it in Word we search that paragraph
  * for the exact matched text and take the right occurrence, which gives a real Word
  * range to select or highlight. Nothing is sent anywhere.

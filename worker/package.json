@@ -1,7 +1,7 @@
 {
-  "name": "khmer-fuzzy-reader",
+  "name": "khfind-reader",
   "private": true,
-  "description": "Cloudflare Worker that fetches web articles and files for the khmer-fuzzy demo.",
+  "description": "Cloudflare Worker that fetches web articles and files for the khfind demo.",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8787",
