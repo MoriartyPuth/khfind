@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction · khmer-fuzzy</title>
+<meta name="description" content="What khmer-fuzzy is, who it is for and what it does not do.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../site.config.js"></script>
+<script src="../assets/boot.js"></script>
+</head>
+<body data-root="../" data-page="docs/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Introduction</h1>
+<p class="lead">khmer-fuzzy finds Khmer words by how they sound, so a search works even when the spelling is different.</p>
+<p>Someone looking for <span class="kh" lang="km">ភ្នំពេញ</span> may type <code>phnom penh</code>, <code>pnom pen</code> or the Khmer word. An ordinary search treats those as three different things. khmer-fuzzy turns the query and the text into sounds first, then compares the sounds.</p>
+<h2 id="start">Where to start</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>You want to</th><th>Go to</th></tr></thead><tbody><tr><td><b>Search your own files or an article, now</b></td><td><a href="../demo/">The search tool</a>, and <a href="search-tool/">how to use it</a></td></tr><tr><td><b>Add Khmer search to a website or app</b></td><td><a href="install/">Install</a>, then <a href="first-search/">your first search</a></td></tr><tr><td><b>Search names, products or places</b></td><td><a href="lists/">Search a list</a></td></tr><tr><td><b>Highlight words in an article</b></td><td><a href="text/">Search inside text</a></td></tr><tr><td><b>Search inside Microsoft Word</b></td><td><a href="word/">Word add-in</a>, a test version</td></tr><tr><td><b>Know whether to trust it</b></td><td><a href="accuracy/">Accuracy</a> and <a href="limitations/">limitations</a></td></tr></tbody></table></div>
+<h2 id="why">Why Khmer needs its own search</h2>
+<ul>
+<li><b>No spaces between words.</b> A search can't split a sentence into words by looking for gaps.</li>
+<li><b>No agreed spelling in Latin letters.</b> <span class="kh" lang="km">កោះ</span> (island) appears as <i>koh</i>, <i>kaoh</i> and <i>kos</i>, even on road signs and maps.</li>
+<li><b>Letters that look the same but aren't.</b> Some words can be typed two ways with no visible difference. The <a href="../case-studies/look-alikes/">first case study</a> measures how often that happens.</li>
+<li><b>The sound isn't on the surface.</b> The same vowel sign is read differently after different consonants: <span class="kh" lang="km">កា</span> is <i>ka</i>, but <span class="kh" lang="km">គា</span> is <i>kea</i>.</li>
+</ul>
+<h2 id="not">What it does not do</h2>
+<ul>
+<li>It doesn't translate. Typing <code>market</code> does not find every word for a market.</li>
+<li>It doesn't read pictures or scanned pages. It needs real text.</li>
+<li>It doesn't correct spelling. It finds words and leaves your text as it is.</li>
+</ul>
+<div class="note"><b>Your text stays with you.</b> The search runs where you use it: in your browser, in Word or on your server. In the search tool, only the web address goes out when you import a web page, because the page has to be fetched for you.</div>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case studies · khmer-fuzzy</title>
+<meta name="description" content="Two measurements about searching Khmer: spellings nobody can see, and 800 place names.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../case-studies/cs.css">
+<script src="../site.config.js"></script>
+<script src="../assets/boot.js"></script>
+</head>
+<body data-root="../" data-page="case-studies/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="cs">
+<header class="hero">
+  <div class="eyebrow">Case studies</div>
+  <h1>Case studies</h1>
+  <p class="lede">Two questions about searching Khmer, answered with real text and real names. The scripts and data are public, so you can check the results.</p>
+</header>
+<section>
+  <h2><a href="look-alikes/">Two spellings that look the same</a></h2>
+  <p><span class="kh" lang="km">កណ្ដាល</span> and <span class="kh" lang="km">កណ្តាល</span> are the same word and look the same on screen. To a computer they are different. In 800 Khmer articles, searching for one misses 64% of the places the word appears.</p>
+  <p class="small muted">Contents: a drawing test that runs in your browser, a search you can try both ways, counts for 17 words, and a one-line fix for your own code.</p>
+</section>
+<section>
+  <h2><a href="place-names/">800 place names, five ways to search</a></h2>
+  <p>Type a Cambodian district the way it is written on a map. Popular search tools find none of them as they come. One simple trick gets you to 86%, and going by sound to 94%.</p>
+  <p class="small muted">Contents: all 795 names to search, results for each tool, one name at a time, and the ones khmer-fuzzy gets wrong.</p>
+</section>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../assets/site.js"></script>
+</body>
+</html>

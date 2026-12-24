@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>800 place names, five ways to search · khmer-fuzzy</title>
+<meta name="description" content="How well popular search tools find Cambodian place names typed in Latin letters, compared with searching by sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../case-studies/cs.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="case-studies/place-names/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="cs">
+<header class="hero">
+  <div class="eyebrow">Case study 2</div>
+  <h1>800 place names, five ways to search</h1>
+  <p class="lede">A form asks for your district. The list is in Khmer, and you type it in Latin letters. Which search finds it?</p>
+  <div class="facts">
+    <div class="fact"><b>0%</b><span>of names found by popular search tools as they come</span></div>
+    <div class="fact"><b>86.0%</b><span>by the best of them, once the names are converted to Latin letters</span></div>
+    <div class="fact"><b>94.4%</b><span>by sound alone, with no list of known names</span></div>
+  </div>
+</header>
+
+<section id="try">
+  <h2>Try it on all of them</h2>
+  <p>Cambodia's provinces, districts and communes, 795 different names. Type one the way you would write it.</p>
+  <div class="viz place">
+    <input id="place" type="search" value="kompong cham" aria-label="Place name" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <ol id="place-hits"></ol>
+    <p class="says" id="place-says" role="status"></p>
+    <div class="tries" id="place-try"><button type="button">battambong</button><button type="button">prey veng</button><button type="button">koh kong</button><button type="button">toul kork</button><button type="button">posat</button><button type="button">ព្រៃវេង</button></div>
+  </div>
+</section>
+
+<section id="problem">
+  <h2>Why this is hard</h2>
+  <p>There is no single way to write Khmer in Latin letters. The government has one system, maps use another, and people type what they hear. <span class="kh" lang="km">កោះ</span> (island) is <i>Kaoh</i> in one official name and <i>Koh</i> in the next. <span class="kh" lang="km">ព្រែក</span> (stream) is <i>Preaek</i>, <i>Preak</i> or <i>Prek</i>.</p>
+  <p>To a normal search tool it is worse than a misspelling. The query and the name don't share a single letter. <span class="kh" lang="km">សៀមរាប</span> and <code>siem reap</code> have nothing in common, so a fuzzy search has nothing to be fuzzy about. That is why the tools score zero as they come.</p>
+</section>
+
+<section id="results">
+  <h2>The results</h2>
+  <p>A fair test has to help the other tools first. So the names were also converted to Latin letters, with a widely used converter called any-ascii, and the tools searched those.</p>
+  <div class="viz">
+    <div class="tool head"><span>Tool</span><span></span><b>first</b><small>top 5</small></div>
+    <div id="tools"></div>
+    <p class="cap">Share of 801 official Latin spellings where the first result was right, and where the right name was in the first five (pale bar). Data: <code>scripts/studies/place-names.mjs</code>.</p>
+  </div>
+  <p><b>The simple trick works better than you might expect.</b> Converting the names and using Fuse.js puts the right name first 86% of the time, and in the first five 96% of the time. If you already use Fuse.js and people pick from a short list of suggestions, that may be all you need.</p>
+  <p><b>Sound does better where the first answer counts.</b> It cuts the wrong first answers from 14% to under 6%. The built-in table of known names adds almost nothing here, so the gain comes from the sounds, not from having seen the answers.</p>
+</section>
+
+<section id="one">
+  <h2>One name at a time</h2>
+  <p>See what each approach had to work with. The first eight go well for khmer-fuzzy. The last three don't.</p>
+  <div class="viz">
+    <div class="tries" id="names" style="margin:0 0 14px" role="group" aria-label="Name typed"></div>
+    <div id="compared"></div>
+    <p class="cap">The first three results of each tool. The converted names are what Fuse.js searched.</p>
+  </div>
+</section>
+
+<section id="why">
+  <h2>What letter by letter misses</h2>
+  <p>A converter swaps each Khmer letter for a Latin one. Khmer isn't read that way:</p>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Letter by letter</th><th>By sound</th><th>Usual spelling</th></tr></thead><tbody><tr><td><span class="kh" lang="km">ពោធិ៍សាត់</span></td><td><code>paothesata</code></td><td><code>posat</code></td><td>Pursat</td></tr><tr><td><span class="kh" lang="km">សៀមរាប</span></td><td><code>siemrab</code></td><td><code>siemreap</code></td><td>Siem Reap</td></tr><tr><td><span class="kh" lang="km">កំពង់ចាម</span></td><td><code>kampngacham</code></td><td><code>kampongcham</code></td><td>Kampong Cham</td></tr><tr><td><span class="kh" lang="km">ភ្នំពេញ</span></td><td><code>phnampenh</code></td><td><code>phnompenh</code></td><td>Phnom Penh</td></tr></tbody></table></div>
+  <ul>
+    <li><b>The consonant decides the vowel.</b> <span class="kh" lang="km">ា</span> is <i>a</i> in <span class="kh" lang="km">ចាម</span> but <i>ea</i> in <span class="kh" lang="km">រាប</span>.</li>
+    <li><b>Some vowels aren't written.</b> <span class="kh" lang="km">កំពង់</span> has no sign for the <i>o</i> in <i>pong</i>.</li>
+    <li><b>Some letters are silent.</b> The mark in <span class="kh" lang="km">ធិ៍</span> means the syllable isn't read at all.</li>
+  </ul>
+  <p>khmer-fuzzy knows these rules. <a href="../../docs/how-it-works/">How it works</a> explains the steps.</p>
+</section>
+
+<section id="wrong">
+  <h2>What khmer-fuzzy gets wrong</h2>
+  <p>44 of the 801 didn't get the right name first. The main reasons:</p>
+  <ul>
+    <li><b>Numbers.</b> <i>Boeng Keng Kang Pir</i> is written <span class="kh" lang="km">បឹងកេងកងទី២</span>, with a digit. The search doesn't know that <i>pir</i> is 2.</li>
+    <li><b>A shared first word.</b> For <code>preaek tnoat</code>, it liked the many other names that start with <span class="kh" lang="km">ព្រែក</span> too much, and ranked the right one below them. Fuse.js gets this one right.</li>
+    <li><b>Very short names.</b> For <code>chak</code> or <code>kak</code>, several real names sound nearly the same.</li>
+    <li><b>Labels that don't match.</b> A few names in the data are simply different places, or older names. No search could get those.</li>
+  </ul>
+  <p>The two tools miss different names. khmer-fuzzy got 83 right that Fuse.js missed, and Fuse.js got 16 right that khmer-fuzzy missed. There is still something to learn from it.</p>
+</section>
+
+<section id="method">
+  <h2>How it was measured</h2>
+  <details class="tech"><summary>Names, tools and limits</summary><div class="in">
+    <p><b>Names.</b> Khmer and English labels of 943 provinces, districts and communes from Wikidata (public domain, CC0), fetched on 24 December 2026. Words such as “District” and <span class="kh" lang="km">ស្រុក</span> were removed from both. That left 801 Latin spellings for 795 Khmer names. When a spelling belongs to several places, any of them counts as right.</p>
+    <p><b>Tools.</b> Fuse.js 7.5.0, fuzzysort 4.1.0 and MiniSearch 7.3.0, with any-ascii 0.3.3 for the conversion. Fuse.js and fuzzysort ran with their default settings. MiniSearch ran with fuzzy matching (0.4) and prefix search on. Better settings may exist.</p>
+    <p><b>Fairness.</b> None of the names were used to tune khmer-fuzzy. A few large ones, such as the provinces, are in its table of known names, so “sound only” is the fairer number. These tools were not made for Khmer. fuzzysort, for one, needs every typed letter to appear in order.</p>
+    <p><b>Limits.</b> Official spellings are neater than what people type in a hurry. This page doesn't measure that.</p>
+    <div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm install --no-save fuse.js@7.5.0 fuzzysort@4.1.0 minisearch@7.3.0 any-ascii@0.3.3
+npm run build
+node scripts/studies/place-names.mjs</pre></div>
+  </div></details>
+</section>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+<script src="data.js"></script>
+<script type="module" src="study.js"></script>
+</body>
+</html>

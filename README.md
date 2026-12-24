@@ -79,7 +79,7 @@ formatKhmerDate('2026-12-08');          // 'ថ្ងៃទី៨ ខែធ្�
 | Default | 99.9% | 96.2% |
 | Sound only | 89.4% | 94.0% |
 
-**In lists:** 133 queries over a mixed list of 100 places, foods, shops and everyday words. The best result is right 99% of the time, and about 94% of all results are correct.
+**In lists:** 133 queries over a mixed list of 100 places, foods, shops and everyday words. The best result is right 99% of the time, and about 95% of all results are correct.
 
 The default adds a small table of known spellings for what sound alone can't solve, such as Bokor = បូកគោ. Add your own with `knownSpellings: { 'lucky mall': 'លឃីម៉ល' }`, or pass `false` to turn it off. Reproduce the numbers with `npm run eval` and `npm run eval:list`.
 
@@ -104,6 +104,7 @@ Everything is also exported from `khmer-fuzzy`, and every option is documented i
 
 ## Also in this repo
 
+- **Website** (`showcase/`): home page, docs and case studies, with the demo at `demo/`. Run `npm run build:site && python3 -m http.server 3000`, then open `http://localhost:3000/site/`.
 - **Demo** (`demo/`): paste text, or open Word files and web links. Run `npm run build && python3 -m http.server 3000`, then open `http://localhost:3000/demo/index.html`. Web links also need the proxy in `worker/` (`npm install && npm run dev` there).
 - **Word add-in** (`word-addin/`): a *Find by Sound* panel inside Word. To try it on a Mac, run `npm run addin:serve`, then `npm run addin:sideload` in a second terminal, and restart Word.
 

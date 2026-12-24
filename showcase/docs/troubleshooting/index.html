@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · khmer-fuzzy</title>
+<meta name="description" content="Common problems and how to fix them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/troubleshooting/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Troubleshooting</h1>
+<p class="lead">Common problems, and what usually fixes them.</p>
+<h2 id="missing">A word I can see isn't found</h2>
+<ol class="steps">
+<li>Raise the <code>threshold</code> a little, or move Tolerance to the right in the search tool.</li>
+<li>Search for the Khmer spelling. If that works, the Latin spelling was too far from the sound. <a href="../names/#own">Add it as a known spelling</a>.</li>
+<li>If the Khmer spelling fails too, the text may be damaged. <a href="../documents/#damaged">Check it</a>.</li>
+</ol>
+<h2 id="many">Too many wrong results</h2>
+<p>Lower the <code>threshold</code>, type a longer word, or set a <code>limit</code> and show only the best few.</p>
+<h2 id="positions">Highlights are in the wrong place</h2>
+<p>Positions belong to the exact string you searched. If you trimmed, cleaned or converted the text before showing it, search the version you show.</p>
+<p>In Python and some other languages, characters outside the usual range, such as emoji, count as one. In JavaScript they count as two. Allow for that if you pass positions between them.</p>
+<h2 id="module">“Cannot use import statement” or a blocked module</h2>
+<p>Use <code>&lt;script type="module"&gt;</code> and open the page through a web server, not by double-clicking the file.</p>
+<h2 id="dist">“Cannot find module”, or an empty <code>dist</code></h2>
+<p>The library has to be built once. Run <code>npm install</code> and then <code>npm run build</code> in its folder.</p>
+<h2 id="slow">Typing feels slow</h2>
+<p>Wait about 100 ms after the last keystroke before searching. For very long texts, search in a <a href="../text/#long">web worker</a>.</p>
+<h2 id="link">A web link won't open in the search tool</h2>
+<p>The page may need a login, block automatic visits, or build its text with scripts. Copy the text and paste it instead.</p>
+<h2 id="report">Something else</h2>
+<p><a href="https://github.com/MoriartyPuth/khmer-fuzzy/issues">Report it on GitHub</a>. The most useful report has the word you typed and the text it should have found.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

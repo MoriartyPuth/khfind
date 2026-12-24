@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Names and spellings · khmer-fuzzy</title>
+<meta name="description" content="Teach khmer-fuzzy names that are not spelled the way they sound.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/live.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/names/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Names and spellings</h1>
+<p class="lead">Some names are not written the way they sound. A small table of known spellings covers them, and you can add your own.</p>
+<h2 id="what">What the table does</h2>
+<p>Bokor is written <span class="kh" lang="km">បូកគោ</span>, which reads as <i>bukko</i>. Sound alone can't connect the two. When a query is in the table, its Khmer spelling is searched for as well, and ranked first:</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, knownSpellingsFor } from 'khmer-fuzzy';
+
+findMatches('ឡើងភ្នំបូកគោ', 'bokor')[0].text; // → 'បូកគោ'
+findMatches('ឡើងភ្នំបូកគោ', 'bokor', { knownSpellings: false }).length; // → 0
+knownSpellingsFor('pnom pen')[0]; // → 'ភ្នំពេញ'</pre></div>
+<p>It also settles words with the same sound. <span class="kh" lang="km">អង្គរ</span> (Angkor) and <span class="kh" lang="km">អង្ករ</span> (rice) sound alike to khmer-fuzzy, and the table puts the temple first for <code>angkor</code>. The rice stays in the list, just lower. Try the switch:</p>
+<div class="live" data-query="angkor" data-toggle data-text="យើងទៅលេងប្រាសាទអង្គរវត្ត ហើយទិញអង្ករនៅផ្សារ។"><noscript>This example needs JavaScript.</noscript></div>
+<h2 id="own">Add your own</h2>
+<p>Shops, brands and family names are good candidates. The option works in every search function, and a spelling can be one word or a list.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, createKhmerSearch } from 'khmer-fuzzy';
+
+const knownSpellings = { 'lucky mall': 'លឃីម៉ល', 'aeon': ['អ៊ីអន', 'អេអន'] };
+
+findMatches('ជួបគ្នានៅលឃីម៉ល', 'lucky mall', { knownSpellings })[0].text; // → 'លឃីម៉ល'
+createKhmerSearch(['ផ្សារអ៊ីអន', 'ផ្សារថ្មី'], { knownSpellings }).search('aeon')[0].item; // → 'ផ្សារអ៊ីអន'</pre></div>
+<h2 id="off">Turn it off</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Effect</th></tr></thead><tbody><tr><td><code>knownSpellings: false</code></td><td>Sound only, no table at all</td></tr><tr><td><code>builtInSpellings: false</code></td><td>Only the spellings you add</td></tr></tbody></table></div>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+<script type="module" src="../../assets/live.js"></script>
+</body>
+</html>

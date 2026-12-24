@@ -1,6 +1,7 @@
 import { matchRanges, type KhmerTextRange } from './match.js';
 import { knownSpellingsFor, type KhmerKnownSpellings } from './spellings.js';
 import { normalizeKhmer } from './normalizer.js';
+import { sameLook } from './textmap.js';
 import { toArabicDigits } from './numbers.js';
 import {
   isKhmerDigitCode,
@@ -270,7 +271,7 @@ function indexField(keyName: string, weight: number, rawValue: string): IndexedF
     keyName,
     weight,
     raw: rawValue,
-    norm,
+    norm: sameLook(norm),
     phoneticJoined,
     skeletonJoined,
     syllables,
@@ -537,7 +538,7 @@ export function createKhmerSearch<T>(
     if (!prepared) return null;
     // Khmer spellings of a known romanised query (bokor -> បូកគោ) are looked for too.
     const knownForms = knownSpellingsFor(query, options.knownSpellings, options.builtInSpellings ?? true)
-      .map((form) => normalizeKhmer(form));
+      .map((form) => sameLook(normalizeKhmer(form)));
     const hasKnownForm = (field: IndexedField): boolean => knownForms.some((f) => field.norm.includes(f));
     const knownInList = knownForms.length > 0 && records.some((rec) => rec.fields.some(hasKnownForm));
     const qMask = prepared.mask;

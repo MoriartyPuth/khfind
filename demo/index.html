@@ -16,23 +16,25 @@
       /* VOICE everyday tool, quiet and exact, in the spirit of text-search-engine's demo
          IDEA a search box over your own pile of Khmer documents: add sources, then ask "where does this sound appear?"
          PICTURE the hits themselves, grouped by document, beside the page with every hit marked
-         COLOUR white ground, near-black ink, neutral greys; Cambodian blue for marks, focus and the active tab
+         COLOUR warm white ground, near-black ink, neutral greys; the website's crimson for marks, focus and the active tab
          TYPE Kantumruy Pro for Khmer and Latin alike
          LAYOUT laptop: sources row (add + document list), search bar, then hits | page viewer. phone: one column */
       :root {
         color-scheme: light dark;
-        --bg: light-dark(#ffffff, #0e1014);
-        --ink: light-dark(#16181d, #e6e8ee);
-        --muted: light-dark(#6a7080, #9aa1b2);
-        --line: light-dark(#e6e8ee, #23272f);
-        --soft: light-dark(#f6f7f9, #161920);
-        --blue: light-dark(#032ea1, #7d9bff);
-        --mark-bg: light-dark(#dfe7ff, #1e2b5c);
-        --mark-ink: light-dark(#032ea1, #c9d6ff);
+        --bg: light-dark(#fbfaf7, #121419);
+        --ink: light-dark(#16181d, #e6e6e1);
+        --muted: light-dark(#5f6573, #a0a5b0);
+        --line: light-dark(#e4e1da, #2a2f3a);
+        --soft: light-dark(#f3f1ec, #1d2129);
+        --accent: light-dark(#b3192d, #ff6b7d);
+        --mark-bg: light-dark(#f7dfe2, #4a1f29);
+        --mark-ink: light-dark(#8f1223, #ffd3d9);
         --warn-bg: light-dark(#fff4e0, #2b2112);
         --warn-ink: light-dark(#7a4a00, #ffcf87);
+        /* The two consonant series, and errors in --o. */
+        --a: light-dark(#032ea1, #7d9bff);
         --o: light-dark(#c8102e, #ff6b7d);
-        --on-blue: light-dark(#ffffff, #0b1230);
+        --on-accent: light-dark(#ffffff, #1a0b0e);
       }
       :root[data-theme='light'] { color-scheme: light; }
       :root[data-theme='dark'] { color-scheme: dark; }
@@ -41,14 +43,17 @@
       body { background: var(--bg); color: var(--ink); font: 16px/1.6 'Kantumruy Pro', 'Noto Sans Khmer', system-ui, sans-serif; overflow-x: clip; }
       button, input, select, textarea { font: inherit; color: inherit; }
       button { cursor: pointer; }
-      :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; padding: 0 1px; }
-      a { color: var(--blue); }
+      a { color: var(--accent); }
       .wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(4vw, 16px); }
 
       header { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
       .bar { display: flex; align-items: center; gap: 24px; height: 60px; }
-      .brand { font-weight: 600; font-size: 18px; white-space: nowrap; display: flex; gap: 8px; align-items: baseline; }
+      .brand { font-weight: 600; font-size: 18px; white-space: nowrap; display: flex; gap: 8px; align-items: baseline; color: var(--ink); text-decoration: none; }
+      .home, .to-docs { color: var(--muted); text-decoration: none; white-space: nowrap; font-size: 15px; padding: 6px 0; }
+      .to-docs { padding: 6px 8px; }
+      .home:hover, .to-docs:hover { color: var(--ink); }
       .brand span { color: var(--muted); font-weight: 400; font-size: 15px; }
       nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
       nav a { color: var(--muted); text-decoration: none; padding: 6px 12px; border-radius: 6px; white-space: nowrap; font-size: 15px; }
@@ -61,7 +66,7 @@
       .theme.is-dark .sun { display: none; }
       .theme.is-dark .moon { display: inline; }
 
-      main { padding: 28px 0 48px; }
+      main.wrap { padding-block: 28px 48px; }
       section[hidden] { display: none; }
       h1 { font-size: clamp(26px, 3vw, 32px); line-height: 1.25; margin: 0 0 4px; font-weight: 600; letter-spacing: -0.01em; }
       .sub { color: var(--muted); margin: 0 0 20px; max-width: 68ch; }
@@ -69,21 +74,21 @@
 
       .card { border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
       .field { border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; background: var(--bg); width: 100%; font-size: 16px; }
-      .btn { border: 1px solid var(--blue); background: var(--blue); color: var(--on-blue); border-radius: 8px; padding: 8px 16px; font-weight: 500; white-space: nowrap; min-height: 42px; }
-      .btn.ghost { background: transparent; color: var(--blue); }
+      .btn { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); border-radius: 8px; padding: 8px 16px; font-weight: 500; white-space: nowrap; min-height: 42px; }
+      .btn.ghost { background: transparent; color: var(--accent); }
       .btn:disabled { opacity: 0.55; cursor: progress; }
       .linkbtn { border: 0; background: none; color: var(--muted); font-size: 14px; padding: 4px 6px; border-radius: 6px; }
       .linkbtn:hover { color: var(--ink); background: var(--soft); }
 
       /* Sources */
-      .sources { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; }
+      [hidden] { display: none !important; }
       .modes { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); }
       .modes button { border: 0; background: none; color: var(--muted); padding: 6px 12px; border-radius: 6px; font-size: 15px; }
       .modes button[aria-selected='true'] { background: var(--soft); color: var(--ink); font-weight: 500; }
       .pane { padding: 16px; }
       .pane[hidden] { display: none; }
       .drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
-      .drop.over { border-color: var(--blue); background: var(--mark-bg); }
+      .drop.over { border-color: var(--accent); background: var(--mark-bg); }
       .drop p { margin: 0; flex: 1 1 240px; color: var(--muted); font-size: 15px; }
       .drop p b { color: var(--ink); font-weight: 500; }
       .formats { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
@@ -91,30 +96,36 @@
       .row2 .field { flex: 1; }
       textarea.field { min-height: 170px; resize: vertical; line-height: 1.7; }
       .hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
-      .progress { font-size: 14px; color: var(--blue); margin: 10px 0 0; }
+      .progress { font-size: 14px; color: var(--muted); margin: 10px 0 0; }
       .progress.err { color: var(--o); }
 
       .docs-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-      .docs { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; }
-      .doc { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+      .docs { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow-y: auto; }
+      .doc { display: flex; align-items: center; gap: 8px; padding-right: 8px; border-bottom: 1px solid var(--line); }
       .doc:last-child { border-bottom: 0; }
-      .doc .kind { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; min-width: 42px; text-align: center; text-transform: uppercase; }
-      .doc .nm { overflow-wrap: anywhere; font-size: 15px; }
-      .doc .nm a { color: inherit; }
-      .doc .facts { grid-column: 2; color: var(--muted); font-size: 13px; }
-      .doc .facts .bad { color: var(--warn-ink); background: var(--warn-bg); border-radius: 4px; padding: 0 5px; }
-      .doc .acts { grid-row: 1 / span 2; grid-column: 3; display: flex; gap: 2px; }
-      .doc .x { border: 0; background: none; color: var(--muted); width: 30px; height: 30px; border-radius: 6px; }
-      .doc .x:hover { background: var(--soft); color: var(--ink); }
+      .doc .open { flex: 1; border: 0; background: none; text-align: left; padding: 10px 0 10px 16px; font-size: 15px; overflow-wrap: anywhere; }
+      .doc.on { background: var(--soft); box-shadow: inset 3px 0 0 var(--accent); }
+      .doc .n { color: var(--accent); font-size: 14px; font-variant-numeric: tabular-nums; }
+      .doc .x { flex: none; border: 0; background: none; color: var(--muted); width: 30px; height: 30px; border-radius: 6px; }
+      .doc .x:hover, .doc .open:hover { background: var(--soft); color: var(--ink); }
+      .facts { color: var(--muted); font-size: 13px; }
       .empty { padding: 24px 16px; color: var(--muted); }
 
       /* Search */
-      .search { margin-top: 20px; }
+      /* Once there is text, the search bar stays in reach while it scrolls. */
+      body.has-text header { position: static; }
+      body.has-text .sub { display: none; }
+      #work { margin-top: 16px; }
+      .search { position: sticky; top: 0; z-index: 4; }
+      .searchrow output { color: var(--muted); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .step { border: 1px solid var(--line); background: var(--bg); border-radius: 6px; width: 34px; height: 32px; flex: none; }
+      .step:hover:enabled { background: var(--soft); }
+      .step:disabled { opacity: 0.4; cursor: default; }
       .searchrow { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--line); }
       .searchrow svg { flex: none; color: var(--muted); }
       .searchrow input { flex: 1; border: 0; background: transparent; padding: 10px 0; font-size: 19px; }
       .searchrow input:focus-visible { outline: none; }
-      .card:focus-within { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); }
+      .card:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
       .clear { border: 0; background: var(--soft); border-radius: 6px; width: 32px; height: 32px; color: var(--muted); font-size: 18px; line-height: 1; }
       .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
       .tools .lbl { color: var(--muted); font-size: 14px; }
@@ -123,48 +134,30 @@
       .chip small { color: var(--muted); font-size: 13px; }
       .spacer { flex: 1; }
       .tol { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; white-space: nowrap; }
-      .tol input { width: 110px; accent-color: var(--blue); }
+      .tol input { width: 110px; accent-color: var(--accent); }
       .tol output { font-variant-numeric: tabular-nums; color: var(--ink); width: 2.6em; }
-      .status { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; color: var(--muted); font-size: 14px; }
+      .status { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 16px; padding: 8px 16px; color: var(--muted); font-size: 14px; }
       .status b { color: var(--ink); font-weight: 500; }
-      .order { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-      .order select { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; background: var(--bg); font-size: 14px; }
 
-      .results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; margin-top: 16px; }
-      .hits { list-style: none; margin: 0; padding: 0; max-height: 640px; overflow-y: auto; position: relative; }
+      .work { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 16px; }
+      aside { display: grid; gap: 16px; position: sticky; top: 116px; }
+      .matches select, .vhead select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--bg); font-size: 14px; }
+      .hits { list-style: none; margin: 0; padding: 0; max-height: max(180px, calc(100vh - 430px)); overflow-y: auto; position: relative; }
       .group { padding: 10px 16px 6px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--soft); position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; gap: 8px; }
       .group b { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
       .hit { border-bottom: 1px solid var(--line); }
       .hit button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 11px 16px; cursor: pointer; }
       .hit button:hover, .hit.on button { background: var(--soft); }
-      .hit button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+      .hit button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .hit .where { font-size: 13px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
       .hit .pass { font-size: 16px; overflow-wrap: anywhere; }
-      .viewer { position: sticky; top: 76px; }
       .vhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
       .vhead .vname { overflow-wrap: anywhere; color: var(--ink); font-weight: 500; }
       .vtools { display: flex; gap: 6px; align-items: center; flex: none; }
-      .vhead select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; background: var(--bg); }
-      .vbody { position: relative; padding: 16px 18px; max-height: 580px; overflow-y: auto; font-size: 17px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
-      .vbody mark.cur { background: var(--blue); color: var(--on-blue); }
       .warn { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 16px; font-size: 14px; border-bottom: 1px solid var(--line); }
 
-      /* Reader: one document, full screen, with the search bar always in reach */
-      .reader { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); }
-      .reader[open] { display: flex; flex-direction: column; }
-      .rbar { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px max(2vw, 12px); border-bottom: 1px solid var(--line); }
-      .rbar .rname { flex: 1 1 0; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .rfind { flex: 0 1 440px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
-      .rfind:focus-within { border-color: var(--blue); }
-      .rfind input { flex: 1; border: 0; background: transparent; padding: 8px 0; font-size: 16px; }
-      .rfind input:focus-visible { outline: none; }
-      .rfind output { color: var(--muted); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .rbtn { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; min-width: 40px; height: 40px; padding: 0 10px; white-space: nowrap; }
-      .rbtn:hover:enabled { background: var(--soft); }
-      .rbtn:disabled { opacity: 0.4; cursor: default; }
-      .rnote { flex: none; margin: 0; padding: 6px max(2vw, 12px); background: var(--soft); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; text-align: center; overflow-wrap: anywhere; }
-      .rscroll { flex: 1; overflow-y: auto; }
-      .rbody { max-width: 720px; margin: 0 auto; padding: 28px 20px 30vh; font-size: 18px; line-height: 1.95; overflow-wrap: anywhere; }
+      /* The text itself, laid out like the original */
+      .rbody { max-width: 760px; margin: 0 auto; padding: 24px 24px 40px; font-size: 18px; line-height: 1.95; overflow-wrap: anywhere; }
       .rbody h1, .rbody h2, .rbody h3, .rbody h4, .rbody h5, .rbody h6 { font-weight: 600; line-height: 1.5; margin: 1.5em 0 0.5em; font-size: 19px; }
       .rbody h1 { font-size: 30px; margin-top: 0; }
       .rbody h2 { font-size: 24px; }
@@ -177,14 +170,15 @@
       .rbody th, .rbody td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; overflow-wrap: normal; }
       .rbody pre { white-space: pre-wrap; }
       .rbody mark { cursor: pointer; }
-      .rbody mark.cur { background: var(--blue); color: var(--on-blue); }
+      .rbody mark.cur { background: var(--accent); color: var(--on-accent); }
       .rword [data-n]::before { content: attr(data-n) ' '; }
       .rword .rnote { font-size: 16px; }
       .rword sup[data-n]::before { content: attr(data-n); }
       .rword li > ul, .rword li > ol { margin-bottom: 0; }
       .rword table.noline td { border-color: transparent; }
       .rchapter + .rchapter { border-top: 1px solid var(--line); margin-top: 2.5em; padding-top: 2.5em; }
-      .rbody.wide { max-width: 1200px; }
+      .rbody.wide { max-width: none; }
+      .rbody > * { scroll-margin-top: 120px; }
       .rpage, .rsheet { margin-bottom: 3em; }
       .rpage:empty::after { content: 'No text on this slide. It may be a picture.'; color: var(--muted); font-size: 16px; }
       .rpage h2:first-child, .rsheet h2 { margin-top: 0; }
@@ -193,7 +187,6 @@
       .rsheet td.num { text-align: right; font-variant-numeric: tabular-nums; }
       /* Only the part on screen is laid out, so long documents open and search quickly. */
       .rpage, .rsheet, .rchapter, .rword, .rplain { content-visibility: auto; contain-intrinsic-size: auto 900px; }
-      .vpart { content-visibility: auto; contain-intrinsic-size: auto 2000px; }
       .rlong { overflow-x: auto; font-size: 16px; }
       .rlong > div { content-visibility: auto; }
       .rlong table { display: table; table-layout: fixed; width: 100%; max-width: none; margin: 0; }
@@ -206,12 +199,12 @@
       .steps { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; margin: 18px 0 22px; align-items: baseline; }
       .steps dt { color: var(--muted); font-size: 14px; }
       .steps dd { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
-      .steps dd i { color: var(--blue); }
+      .steps dd i { color: var(--accent); }
       .syls { display: flex; flex-wrap: wrap; gap: 10px; }
-      .syl { border: 1px solid var(--line); border-radius: 10px; border-top: 4px solid var(--blue); padding: 10px 14px; min-width: 104px; text-align: center; }
+      .syl { border: 1px solid var(--line); border-radius: 10px; border-top: 4px solid var(--a); padding: 10px 14px; min-width: 104px; text-align: center; }
       .syl.o { border-top-color: var(--o); }
       .syl .k { font-size: 34px; line-height: 1.6; }
-      .syl .p { font-style: italic; font-size: 19px; color: var(--blue); }
+      .syl .p { font-style: italic; font-size: 19px; color: var(--a); }
       .syl.o .p { color: var(--o); }
       .syl .parts { display: flex; justify-content: center; gap: 12px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
       .syl .parts b { display: block; color: var(--ink); font-weight: 500; font-size: 15px; }
@@ -228,29 +221,35 @@
       @media (max-width: 900px) {
         .brand span { display: none; }
         .bar { gap: 16px; }
-        .sources, .results { grid-template-columns: minmax(0, 1fr); }
-        .viewer { position: static; }
+        .work { grid-template-columns: minmax(0, 1fr); }
+        aside { position: static; }
+        .matches { display: none; }
       }
       @media (max-width: 600px) {
         .bar { flex-wrap: wrap; height: auto; gap: 4px; padding-block: 10px 6px; }
         nav { width: 100%; order: 2; }
         .hdr-actions { order: 1; }
+        .home { margin-right: 10px; }
         .spacer { display: none; }
         .row2 { flex-wrap: wrap; }
-        .rbar { flex-wrap: wrap; }
-        .rfind { order: 3; flex: 1 1 100%; }
+        .searchrow { gap: 6px; padding-left: 12px; }
+        .searchrow input { font-size: 17px; }
+        .vhead { flex-wrap: wrap; }
+        .rbody { padding: 18px 16px 32px; }
       }
     </style>
   </head>
   <body>
     <header>
       <div class="wrap bar">
-        <div class="brand">khmer-fuzzy <span>ស្វែងរកតាមសំឡេង</span></div>
+        <a class="home" href="../showcase/">← Home</a>
+        <a class="brand" href="../showcase/">khmer-fuzzy <span>ស្វែងរកតាមសំឡេង</span></a>
         <nav aria-label="Sections">
           <a href="#search" data-tab="search">Search text</a>
           <a href="#how" data-tab="how">How it works</a>
         </nav>
         <div class="hdr-actions">
+          <a class="to-docs" href="../showcase/docs/">Docs</a>
           <button class="theme" id="theme" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
             <svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" /></svg>
             <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" /></svg>
@@ -264,17 +263,16 @@
       <!-- Search documents -->
       <section id="tab-search">
         <h1>Search Khmer text by sound</h1>
-        <p class="sub">Paste Khmer text from anywhere: a Facebook post, a Telegram message, a news article, a Word document. It's cleaned up automatically, then type a word in Khmer, Khmerglish or English to find every place it appears, even when it's spelled differently.</p>
+        <p class="sub">Add a post, an article or a file. Its text opens on this page, and you can search it by typing a word in Khmer, Khmerglish or English, even when it's spelled differently.</p>
 
-        <div class="sources">
-          <div class="card">
+        <div class="card" id="add">
             <div class="modes" role="tablist" aria-label="Add a document">
               <button type="button" role="tab" id="mode-paste" aria-selected="true" aria-controls="pane-paste">Paste text</button>
               <button type="button" role="tab" id="mode-files" aria-selected="false" aria-controls="pane-files">Files</button>
               <button type="button" role="tab" id="mode-link" aria-selected="false" aria-controls="pane-link">Web link</button>
             </div>
             <div class="pane" id="pane-paste" role="tabpanel" aria-labelledby="mode-paste">
-              <textarea class="field" id="paste" placeholder="Paste Khmer text here (Ctrl+V or ⌘V). It's added as soon as you paste." aria-label="Text to add"></textarea>
+              <textarea class="field" id="paste" placeholder="Paste Khmer text here (Ctrl+V or ⌘V). It opens as soon as you paste." aria-label="Text to add"></textarea>
               <p class="hint">Invisible spaces, vowels typed in two pieces and marks in the wrong order are fixed automatically. Typing instead? Use <b>Add text</b>.</p>
               <div class="row2">
                 <input class="field" id="paste-name" placeholder="Name (optional)" aria-label="Name for the pasted text" />
@@ -287,7 +285,7 @@
                 <label class="btn" for="file" style="cursor: pointer">Choose files</label>
                 <input id="file" type="file" multiple hidden accept=".docx,.pptx,.xlsx,.odt,.odp,.ods,.epub,.html,.htm,.xhtml,.txt,.md,.csv,.json,.srt,.vtt,.eml,.rtf" />
               </div>
-              <p class="formats">Word, PowerPoint, Excel, OpenDocument, EPUB, web pages, text, subtitles, email and RTF. PDFs, photos and screenshots are not supported: use the Word file or the web page instead. No Khmer file to hand? Try our sample <a href="../tests/fixtures/sample-khmer.docx" download>Word file</a>.</p>
+              <p class="formats">Word, PowerPoint, Excel, OpenDocument, EPUB, web pages, text, subtitles, email and RTF. PDFs, photos and screenshots are not supported: use the Word file or the web page instead. </p>
             </div>
             <div class="pane" id="pane-link" role="tabpanel" aria-labelledby="mode-link" hidden>
               <label for="url" class="hint" style="margin: 0; display: block">Article or web page link</label>
@@ -295,38 +293,40 @@
                 <input class="field" id="url" type="url" inputmode="url" placeholder="https://…" autocomplete="off" />
                 <button class="btn" id="url-go" type="button">Import</button>
               </div>
-              <p class="hint">The page is fetched through this site's reader and the article opens for you to read and search; menus, ads and pictures are dropped. Try <button type="button" class="linkbtn" id="url-example" style="padding: 0; color: var(--blue)">ភ្នំពេញ on Khmer Wikipedia</button>.</p>
+              <p class="hint">The page is fetched through this site's reader and its text opens below, ready to search; menus, ads and pictures are dropped. Try <button type="button" class="linkbtn" id="url-example" style="padding: 0; color: var(--accent)">ភ្នំពេញ on Khmer Wikipedia</button>.</p>
             </div>
-            <div class="pane" style="padding-top: 0"><div class="progress" id="progress" role="status" hidden></div></div>
-          </div>
-
-          <div class="card">
-            <div class="docs-head"><h2 id="docs-title">Documents</h2><button class="linkbtn" id="clear-all" type="button">Remove all</button></div>
-            <ul class="docs" id="docs"></ul>
-          </div>
         </div>
+        <p class="progress" id="progress" role="status" hidden></p>
 
-        <div class="card search">
-          <div class="searchrow">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input id="q" type="search" autocomplete="off" spellcheck="false" aria-label="Search all documents" value="phnom penh" />
-            <button class="clear" id="q-clear" type="button" aria-label="Clear search">×</button>
+        <div id="work" hidden>
+          <div class="card search">
+            <div class="searchrow">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search the text" placeholder="Type a word: pnom pen, siem reap…" />
+              <output id="nth" for="q"></output>
+              <button class="step" id="prev" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
+              <button class="step" id="next" type="button" aria-label="Next match" title="Next match (Enter)">↓</button>
+              <button class="clear" id="q-clear" type="button" aria-label="Clear search">×</button>
+            </div>
+            <div class="status"><span id="count" role="status"></span><label class="tol" for="tol">Tolerance <input id="tol" type="range" min="0.06" max="0.36" step="0.02" value="0.12" /><output id="tol-out">0.12</output></label></div>
           </div>
-          <div class="tools">
-            <span class="lbl">Try</span>
-            <span id="presets" style="display: contents"></span>
-            <span class="spacer"></span>
-            <label class="tol" for="tol">Tolerance <input id="tol" type="range" min="0.06" max="0.36" step="0.02" value="0.12" /><output id="tol-out">0.12</output></label>
-          </div>
-          <div class="status"><span id="count"></span><span class="order"><label for="order">Order</label><select id="order"><option value="best">Best match first</option><option value="page">Page order</option></select><span id="time"></span></span></div>
-        </div>
 
-        <div class="results">
-          <div class="card"><ul class="hits" id="hits" aria-live="polite"></ul></div>
-          <div class="card viewer">
-            <div class="vhead"><span class="vname" id="vname"></span><span class="vtools"><button class="linkbtn" id="open-reader" type="button">Read full screen</button><button class="linkbtn" id="copy-clean" type="button">Copy cleaned text</button><select id="vpage" aria-label="Page"></select></span></div>
-            <div class="warn" id="vwarn" hidden></div>
-            <div class="vbody" id="vbody"></div>
+          <div class="work">
+            <aside>
+              <div class="card">
+                <div class="docs-head"><h2 id="docs-title">Texts</h2><button class="linkbtn" id="add-more" type="button" aria-expanded="false" aria-controls="add">+ Add more</button></div>
+                <ul class="docs" id="docs"></ul>
+              </div>
+              <div class="card matches" id="matches" hidden>
+                <div class="docs-head"><h2>Matches</h2><select id="order" aria-label="Order of the matches"><option value="page">In reading order</option><option value="best">Best first</option></select></div>
+                <ul class="hits" id="hits"></ul>
+              </div>
+            </aside>
+            <div class="card text">
+              <div class="vhead"><div><div class="vname" id="vname"></div><div class="facts" id="facts"></div></div><span class="vtools"><select id="vpage" aria-label="Go to page"></select><button class="linkbtn" id="copy-clean" type="button">Copy cleaned text</button></span></div>
+              <div class="warn" id="vwarn" hidden></div>
+              <article class="rbody" id="text"></article>
+            </div>
           </div>
         </div>
       </section>
@@ -363,21 +363,6 @@ for (const hit of hits) {
         </div>
       </section>
     </main>
-
-    <dialog class="reader" id="reader" aria-label="Reader">
-      <div class="rbar">
-        <button class="rbtn" id="r-close" type="button">← Back</button>
-        <span class="rname" id="r-name"></span>
-        <div class="rfind">
-          <input id="r-q" type="search" autocomplete="off" spellcheck="false" placeholder="Search this article by sound" aria-label="Search this document" />
-          <output id="r-count" aria-live="polite"></output>
-        </div>
-        <button class="rbtn" id="r-prev" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
-        <button class="rbtn" id="r-next" type="button" aria-label="Next match" title="Next match (Enter)">↓</button>
-      </div>
-      <p class="rnote" id="r-note" role="status" hidden></p>
-      <div class="rscroll" id="r-scroll" tabindex="-1"><article class="rbody" id="r-body"></article></div>
-    </dialog>
 
     <footer>
       <div class="wrap">khmer-fuzzy is an open-source, zero-dependency TypeScript library for searching Khmer by sound. Files and pasted text stay in your browser; web links are fetched through this site's reader. <a href="https://github.com/MoriartyPuth/khmer-fuzzy">Source and docs on GitHub</a>, MIT licence.</div>
@@ -455,41 +440,54 @@ for (const hit of hits) {
           doc.check = doc.chars === 0 ? 'empty' : checkExtractedKhmer(text);
           doc.khmer = Math.round(khmerRatio(text) * 100);
           docs.push(doc);
-          drawDocs();
-          runSearch();
           return doc;
         }
 
+        /** Shows a text that was just added, and gets ready for a search in it. */
+        function showNew(doc) {
+          showAdd(false);
+          openDoc(doc);
+          runSearch(false);
+          window.scrollTo(0, 0);
+          if (!window.matchMedia('(pointer: coarse)').matches) q.focus({ preventScroll: true });
+        }
+
+        /** The box for adding text: always there at first, then behind "Add more". */
+        function showAdd(open) {
+          $('add').hidden = !open && docs.length > 0;
+          $('add-more').setAttribute('aria-expanded', String(!$('add').hidden));
+          $('add-more').textContent = $('add').hidden ? '+ Add more' : 'Close';
+        }
+
         function drawDocs() {
-          $('docs-title').textContent = `Documents (${docs.length})`;
-          $('clear-all').hidden = docs.length === 0;
-          $('docs').innerHTML = docs.length
-            ? docs.map((d) => {
-                const facts = [
-                  d.pages.length > 1 || d.unit ? `${d.pages.length} ${unitName(d).toLowerCase()}${d.pages.length === 1 ? '' : 's'}` : '',
-                  `${d.chars.toLocaleString('en-US')} characters`,
-                  d.chars ? `${d.khmer}% Khmer` : '',
-                  d.cleanup ? `fixed ${d.cleanup}` : '',
-                  d.hidden,
-                ].filter(Boolean).join(', ');
-                const flag = d.check === 'empty' ? ' <span class="bad">no text</span>' : d.check === 'suspect' ? ' <span class="bad">damaged Khmer</span>' : '';
-                const name = d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${esc(d.name)}</a>` : esc(d.name);
-                return `<li class="doc" data-id="${d.id}"><span class="kind">${esc(d.kind)}</span><span class="nm">${name}</span>
-                  <span class="acts"><button type="button" class="x" data-act="remove" aria-label="Remove ${esc(d.name)}">✕</button></span>
-                  <span class="facts">${esc(facts)}${flag}</span></li>`;
-              }).join('')
-            : '<li class="empty">No documents yet. Add a file, a link or some text.</li>';
+          const counts = new Map();
+          for (const h of hits) counts.set(h.document, (counts.get(h.document) ?? 0) + 1);
+          $('work').hidden = docs.length === 0;
+          document.body.classList.toggle('has-text', docs.length > 0);
+          $('docs-title').textContent = docs.length === 1 ? 'Text' : `Texts (${docs.length})`;
+          $('docs').innerHTML = docs.map((d) => `<li class="doc${d === current ? ' on' : ''}" data-id="${d.id}">
+            <button type="button" class="open"${d === current ? ' aria-current="true"' : ''}>${esc(d.name)}</button>
+            ${counts.has(d) ? `<span class="n" title="Matches">${counts.get(d)}</span>` : ''}
+            <button type="button" class="x" aria-label="Remove ${esc(d.name)}">✕</button></li>`).join('');
         }
 
         $('docs').addEventListener('click', (e) => {
-          const b = e.target.closest('button[data-act]');
-          if (!b) return;
-          const id = Number(b.closest('.doc').dataset.id);
-          const doc = docs.find((d) => d.id === id);
+          const b = e.target.closest('button');
+          const doc = b && docs.find((d) => d.id === Number(b.closest('.doc').dataset.id));
           if (!doc) return;
-          if (b.dataset.act === 'remove') { docs = docs.filter((d) => d.id !== id); drawDocs(); runSearch(); }
+          if (b.classList.contains('open')) {
+            openDoc(doc);
+            drawDocs();
+            if (ofCurrent().length) goTo(ofCurrent()[0]); else window.scrollTo(0, 0);
+            return;
+          }
+          const at = docs.indexOf(doc);
+          docs = docs.filter((d) => d !== doc);
+          if (!docs.length) { searches++; q.value = ''; hits = []; current = null; showAdd(true); progress(''); drawDocs(); return; }
+          if (doc === current) openDoc(docs[Math.min(at, docs.length - 1)]);
+          runSearch(false);
         });
-        $('clear-all').addEventListener('click', () => { docs = []; drawDocs(); runSearch(); });
+        $('add-more').addEventListener('click', () => { showAdd($('add').hidden); if (!$('add').hidden) window.scrollTo(0, 0); });
 
         /* ---------- Search in the background ---------- */
         // Searching a very long document takes a moment. It happens in a worker, so typing and
@@ -497,7 +495,7 @@ for (const hit of hits) {
         const searcher = (() => {
           let worker = null;
           let running = null;
-          const waiting = new Map(); // who asks ("list" or "reader") -> their newest search
+          const waiting = new Map(); // who asks -> their newest search
           const sent = new Set(); // documents the worker already has
           const here = ({ list, query, options }) => { const t0 = performance.now(); const hits = searchDocuments(list, query, options); return { hits, ms: performance.now() - t0 }; };
           const finish = ({ hits, ms }) => {
@@ -549,161 +547,124 @@ for (const hit of hits) {
         })();
 
         /* ---------- Search ---------- */
-        let hits = [];
-        let cur = -1;
-        let view = { docId: null, page: 0 };
+        // The text stays in place while people search; only the marks around words change.
+        let hits = []; // in all the texts, in reading order
+        let cur = -1; // which hit is picked
+        let current = null; // the text on the page
         let tol = 0.12;
         const q = $('q');
+        const LISTED = 300;
+        const ofCurrent = () => hits.flatMap((h, i) => (h.document === current ? [i] : []));
 
-        let searches = 0;
-        async function runSearch() {
-          const mine = ++searches;
-          const query = q.value.trim();
-          if (!docs.length) {
-            hits = []; $('count').textContent = 'Add a document to search it'; $('time').textContent = '';
-            $('hits').innerHTML = ''; view = { docId: null, page: 0 }; drawViewer(); return;
-          }
-          if (!query) {
-            hits = []; $('count').textContent = `Type a word to search ${docs.length} ${docs.length === 1 ? 'document' : 'documents'}`; $('time').textContent = '';
-            $('hits').innerHTML = ''; cur = -1;
-            if (!docs.some((d) => d.id === view.docId)) view = { docId: docs[0].id, page: 0 };
-            drawViewer(); return;
-          }
-          const slow = setTimeout(() => { if (mine === searches) { $('count').textContent = 'Searching…'; $('time').textContent = ''; } }, 200);
-          const found = await searcher('list', docs, query, { threshold: tol, limitPerDocument: 300, limit: 1500 });
-          clearTimeout(slow);
-          if (!found || mine !== searches) return; // something newer was asked
-          hits = found.hits;
-          if ($('order').value === 'best') {
-            // Documents by their best hit, then hits within each document by score.
-            const bestOf = new Map();
-            for (const h of hits) bestOf.set(h.document.id, Math.min(bestOf.get(h.document.id) ?? 1, h.score));
-            hits.sort((a, b) => bestOf.get(a.document.id) - bestOf.get(b.document.id) || a.documentIndex - b.documentIndex || a.score - b.score || a.page - b.page || a.start - b.start);
-          }
-          const inDocs = new Set(hits.map((h) => h.document.id)).size;
-          const forms = knownSpellingsFor(query);
-          const also = forms.length ? `. Also searching for ${forms.map((f) => `<b>${esc(f)}</b>`).join(', ')}` : '';
-          $('count').innerHTML = (hits.length
-            ? `<b>${hits.length}</b> ${hits.length === 1 ? 'place' : 'places'} in <b>${inDocs}</b> of ${docs.length} ${docs.length === 1 ? 'document' : 'documents'}`
-            : 'No places found') + also;
-          $('time').textContent = `${found.ms.toFixed(1)} ms`;
-          let html = '';
-          let lastDoc = null;
-          hits.forEach((h, i) => {
-            if (h.document !== lastDoc) {
-              const n = hits.filter((x) => x.document === h.document).length;
-              html += `<li class="group"><b>${esc(h.document.name)}</b><span>${n} ${n === 1 ? 'place' : 'places'}</span></li>`;
-              lastDoc = h.document;
-            }
-            html += `<li class="hit" data-i="${i}"><button type="button"><div class="where"><span>${esc(where(h.document, h.page))}</span><span>${Math.round((1 - h.score) * 100)}%</span></div>
-              <div class="pass">${h.passage.truncatedStart ? '… ' : ''}${highlight(h.passage.text, [h.passage.hit])}${h.passage.truncatedEnd ? ' …' : ''}</div></button></li>`;
-          });
-          $('hits').innerHTML = html || `<li class="empty">Nothing sounds like “${esc(query)}”. Raise the tolerance to allow looser matches.</li>`;
-          select(hits.length ? 0 : -1, false);
-        }
-
-        function select(i, scrollList = true) {
-          cur = i;
-          document.querySelectorAll('.hit').forEach((li) => li.classList.toggle('on', Number(li.dataset.i) === i));
-          if (i >= 0) view = { docId: hits[i].document.id, page: hits[i].page };
-          else if (!docs.some((d) => d.id === view.docId)) view = { docId: docs[0]?.id ?? null, page: 0 };
-          drawViewer();
-          const li = scrollList && i >= 0 ? document.querySelector(`.hit[data-i="${i}"]`) : null;
-          if (li) { const list = $('hits'); list.scrollTop = Math.max(0, li.offsetTop - list.clientHeight / 2); }
-        }
-
-        function drawViewer() {
-          const doc = docs.find((d) => d.id === view.docId);
-          const body = $('vbody');
-          $('copy-clean').hidden = !doc;
-          $('open-reader').hidden = !doc;
-          if (!doc) { $('vname').textContent = ''; $('vpage').innerHTML = ''; $('vpage').hidden = true; $('vwarn').hidden = true; body.innerHTML = '<span style="color:var(--muted)">Pick a result to see it in its page.</span>'; return; }
-          $('vname').textContent = doc.name;
-          $('vpage').hidden = doc.pages.length < 2;
-          $('vpage').innerHTML = doc.pages.map((_, p) => `<option value="${p}">${esc(pageName(doc, p))}</option>`).join('');
-          $('vpage').value = String(view.page);
-          const warn = doc.check === 'suspect'
-            ? "This document's Khmer text looks damaged: vowel signs and subscripts are missing or out of order. Some words will be missed."
-            : doc.check === 'empty' ? 'No text could be read from this document.' : '';
-          $('vwarn').hidden = !warn; $('vwarn').textContent = warn;
-          // Results may be listed best first, but the page is marked in reading order. Each hit
-          // gets its own mark (highlight() would join two that touch), so it can be clicked.
-          const text = doc.pages[view.page] ?? '';
-          const onPage = hits.map((h, i) => [h, i]).filter(([h]) => h.document.id === doc.id && h.page === view.page).sort(([a], [b]) => a.start - b.start);
-          let html = '';
-          let pos = 0;
-          for (const [h, i] of onPage) {
-            html += `${esc(text.slice(pos, h.start))}<mark data-hit="${i}"${i === cur ? ' class="cur"' : ''}>${esc(text.slice(h.start, h.end))}</mark>`;
-            pos = h.end;
-          }
-          html += esc(text.slice(pos));
-          // Long pages are cut into parts at line ends, so only the part on screen is laid out.
-          if (html.length > 20000) html = `<div class="vpart">${html.replace(/([^]{4000}[^\n]*\n)(?=[^])/g, '$1</div><div class="vpart">')}</div>`;
-          body.innerHTML = html || '<span style="color:var(--muted)">This page has no text.</span>';
-          const mark = body.querySelector('mark.cur');
-          if (mark) body.scrollTop += mark.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight / 2; else body.scrollTop = 0;
-        }
-
-        $('copy-clean').addEventListener('click', async () => {
-          const doc = docs.find((d) => d.id === view.docId);
-          if (!doc) return;
-          const b = $('copy-clean');
-          try {
-            await navigator.clipboard.writeText(doc.pages.map((p) => normalizeKhmer(p)).join('\n\n'));
-            b.textContent = 'Copied';
-          } catch {
-            b.textContent = 'Copy failed';
-          }
-          setTimeout(() => { b.textContent = 'Copy cleaned text'; }, 1500);
-        });
-        $('hits').addEventListener('click', (e) => { const li = e.target.closest('.hit'); if (li) select(Number(li.dataset.i), false); });
-        $('vbody').addEventListener('click', (e) => { const m = e.target.closest('mark[data-hit]'); if (m) select(Number(m.dataset.hit)); });
-        $('vpage').addEventListener('change', (e) => {
-          view.page = Number(e.target.value);
-          const first = hits.findIndex((h) => h.document.id === view.docId && h.page === view.page);
-          if (first >= 0) select(first); else { cur = -1; document.querySelectorAll('.hit').forEach((li) => li.classList.remove('on')); drawViewer(); }
-        });
-        q.addEventListener('input', debounce(runSearch, 120));
-        $('order').addEventListener('change', runSearch);
-        $('q-clear').addEventListener('click', () => { q.value = ''; q.focus(); runSearch(); });
-        $('tol').addEventListener('input', (e) => { tol = Number(e.target.value); $('tol-out').textContent = tol.toFixed(2); runSearch(); });
-        chips($('presets'), [['phnom penh', 'Khmerglish'], ['pnom pen', 'misspelt'], ['phsar thmey', ''], ['kampot', ''], ['siem reap', ''], ['makara', ''], ['orkun', ''], ['bon om touk', 'festival']], (v) => { q.value = v; runSearch(); });
-
-        /* ---------- Reader ---------- */
-        // The article stays in place while people search; only the marks around words change.
-        let reading = null; // { doc, sections, hits, cur }
         // When nothing is close, look once more for words that only sound similar ("masahari" for
         // ម៉ាសាហារឹ), and keep the ones about as close as the closest.
         const SIMILAR_TOLERANCE = 0.2;
         const SIMILAR_MARGIN = 0.03;
-        async function findInReader(doc, query) {
-          const find = async (threshold) => (await searcher('reader', [doc], query, { threshold, limitPerDocument: 1500, limit: 1500 }))?.hits;
+        async function find(query) {
+          const look = (threshold) => searcher('page', docs, query, { threshold, limitPerDocument: 1500, limit: 6000 });
           const strict = tol;
-          const close = await find(strict);
-          if (!close || close.length || strict >= SIMILAR_TOLERANCE) return close && { hits: close, similar: false };
-          const loose = await find(SIMILAR_TOLERANCE);
+          const close = await look(strict);
+          if (!close || close.hits.length || strict >= SIMILAR_TOLERANCE) return close;
+          const loose = await look(SIMILAR_TOLERANCE);
           if (!loose) return null;
-          const best = Math.min(...loose.map((h) => h.score));
-          return { hits: loose.filter((h) => h.score <= best + SIMILAR_MARGIN), similar: loose.length > 0 };
+          const best = Math.min(...loose.hits.map((h) => h.score));
+          return { hits: loose.hits.filter((h) => h.score <= best + SIMILAR_MARGIN), ms: close.ms + loose.ms, similar: loose.hits.length > 0 };
         }
 
-        function openReader(doc, query) {
-          const sections = doc.rich ? [doc.rich].flat() : doc.pages.map((text, p) => {
+        let searches = 0;
+        async function runSearch(jump = true) {
+          if (!current) return; // no text yet
+          const mine = ++searches;
+          const query = q.value.trim();
+          const slow = setTimeout(() => { if (mine === searches) $('count').textContent = 'Searching…'; }, 200);
+          const found = query && docs.length ? await find(query) : { hits: [], ms: 0 };
+          clearTimeout(slow);
+          if (!found || mine !== searches) return; // something newer was asked
+          hits = found.hits;
+          cur = -1;
+          drawDocs();
+          drawStatus(query, found);
+          drawHits();
+          markText();
+          const [first] = ofCurrent();
+          if (jump && first !== undefined) goTo(first); else drawNth();
+        }
+
+        function drawStatus(query, { ms, similar }) {
+          if (!query) { $('count').textContent = ''; return; }
+          const here = ofCurrent().length;
+          const elsewhere = hits.length - here;
+          const places = (n) => `<b>${n}</b> ${n === 1 ? 'place' : 'places'}`;
+          const forms = knownSpellingsFor(query);
+          $('count').innerHTML = !hits.length ? `Nothing sounds like “${esc(query)}”. Move the tolerance right to allow looser matches.`
+            : [
+                similar ? 'No close match. Showing words that sound similar' : '',
+                here ? `${places(here)}${elsewhere ? ` here, ${elsewhere} in other texts` : ''}` : `Not in this text, but ${places(elsewhere)} in other texts`,
+                forms.length ? `also searching for ${forms.map((f) => `<b>${esc(f)}</b>`).join(', ')}` : '',
+                `${ms.toFixed(1)} ms`,
+              ].filter(Boolean).join(' · ');
+        }
+
+        function drawHits() {
+          $('matches').hidden = !hits.length;
+          let list = hits.map((h, i) => [h, i]);
+          if ($('order').value === 'best') {
+            // Texts by their best hit, then the hits in each by score.
+            const bestOf = new Map();
+            for (const h of hits) bestOf.set(h.document, Math.min(bestOf.get(h.document) ?? 1, h.score));
+            list.sort(([a, i], [b, j]) => bestOf.get(a.document) - bestOf.get(b.document) || a.documentIndex - b.documentIndex || a.score - b.score || i - j);
+          }
+          const more = list.length - LISTED;
+          list = list.slice(0, LISTED);
+          let html = '';
+          let last = null;
+          for (const [h, i] of list) {
+            if (h.document !== last && docs.length > 1) html += `<li class="group"><b>${esc(h.document.name)}</b></li>`;
+            last = h.document;
+            html += `<li class="hit" data-i="${i}"><button type="button"><div class="where"><span>${esc(where(h.document, h.page))}</span><span>${Math.round((1 - h.score) * 100)}%</span></div>
+              <div class="pass">${h.passage.truncatedStart ? '… ' : ''}${highlight(h.passage.text, [h.passage.hit])}${h.passage.truncatedEnd ? ' …' : ''}</div></button></li>`;
+          }
+          $('hits').innerHTML = html + (more > 0 ? `<li class="empty">And ${more.toLocaleString('en-US')} more. Use ↓ to go through them.</li>` : '');
+          $('hits').scrollTop = 0;
+        }
+
+        /* ---------- The text ---------- */
+        function sectionsOf(doc) {
+          doc.sections ??= doc.rich ? [doc.rich].flat() : doc.pages.map((text, p) => {
             const el = document.createElement('div');
             el.className = 'rplain';
-            if (doc.pages.length > 1) el.dataset.label = `${unitName(doc)} ${p + 1}`;
+            if (doc.pages.length > 1) el.dataset.label = pageName(doc, p);
             el.textContent = text;
             return el;
           });
-          reading = { doc, sections, hits: [], cur: -1 };
-          $('r-body').classList.toggle('wide', doc.kind === 'xlsx' || doc.kind === 'ods');
-          $('r-body').replaceChildren(...sections);
-          $('r-name').innerHTML = doc.url ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(doc.url).hostname)}</a>` : esc(doc.name);
-          $('r-q').value = query;
-          if (!$('reader').open) $('reader').showModal();
-          document.documentElement.style.overflow = 'hidden';
-          $('r-scroll').scrollTop = 0;
-          searchReader(false);
+          return doc.sections;
+        }
+
+        /** Puts a text on the page, with the matches found so far marked in it. */
+        function openDoc(doc) {
+          current = doc;
+          cur = -1;
+          const sections = sectionsOf(doc);
+          $('text').classList.toggle('wide', doc.kind === 'xlsx' || doc.kind === 'ods');
+          $('text').replaceChildren(...sections);
+          $('vname').innerHTML = doc.url ? `<a href="${esc(doc.url)}" target="_blank" rel="noopener noreferrer">${esc(doc.name)}</a>` : esc(doc.name);
+          $('facts').textContent = [
+            doc.url ? new URL(doc.url).hostname : '',
+            doc.pages.length > 1 || doc.unit ? `${doc.pages.length} ${unitName(doc).toLowerCase()}${doc.pages.length === 1 ? '' : 's'}` : '',
+            `${doc.chars.toLocaleString('en-US')} characters`,
+            doc.chars ? `${doc.khmer}% Khmer` : '',
+            doc.cleanup ? `fixed ${doc.cleanup}` : '',
+            doc.hidden,
+          ].filter(Boolean).join(' · ');
+          $('vpage').hidden = sections.length < 2;
+          $('vpage').innerHTML = sections.length < 2 ? '' : doc.pages.map((_, p) => `<option value="${p}">${esc(pageName(doc, p))}</option>`).join('');
+          const warn = doc.check === 'suspect'
+            ? "This document's Khmer text looks damaged: vowel signs and subscripts are missing or out of order. Some words will be missed."
+            : doc.check === 'empty' ? 'No text could be read from this document.' : '';
+          $('vwarn').hidden = !warn;
+          $('vwarn').textContent = warn;
+          markText();
+          drawNth();
         }
 
         function clearMarks(root) {
@@ -712,25 +673,11 @@ for (const hit of hits) {
           parents.forEach((p) => p.normalize());
         }
 
-        let readerSearches = 0;
-        async function searchReader(jump = true) {
-          if (!reading) return;
-          const mine = ++readerSearches;
-          const { doc, sections } = reading;
-          const query = $('r-q').value.trim();
-          const slow = setTimeout(() => { if (mine === readerSearches) $('r-count').textContent = 'Searching…'; }, 200);
-          const result = query ? await findInReader(doc, query) : { hits: [], similar: false };
-          clearTimeout(slow);
-          // Something newer was asked, or the reader was closed or shows another document.
-          if (!result || mine !== readerSearches || reading?.sections !== sections) return;
-          const { hits: found, similar } = result;
+        function markText() {
+          const sections = sectionsOf(current);
           sections.forEach(clearMarks);
-          reading.hits = found;
-          $('r-note').hidden = !similar;
-          $('r-note').textContent = similar ? `No close match for “${query}”. Showing words that sound similar.` : '';
-          reading.cur = -1;
           sections.forEach((section, p) => {
-            const onPage = reading.hits.map((h, i) => [h, i]).filter(([h]) => h.page === p);
+            const onPage = hits.map((h, i) => [h, i]).filter(([h]) => h.document === current && h.page === p);
             if (!onPage.length) return;
             const { nodes } = readingText(section);
             // From the end back, so splitting a piece of text doesn't move the ones before it.
@@ -755,51 +702,65 @@ for (const hit of hits) {
               }
             }
           });
-          if (reading.hits.length && jump) goTo(0); else drawReaderCount();
         }
 
-        function drawReaderCount() {
-          const n = reading.hits.length;
-          $('r-count').textContent = !$('r-q').value.trim() ? '' : !n ? 'Not found' : reading.cur < 0 ? `${n} found` : `${reading.cur + 1} of ${n}`;
-          $('r-prev').disabled = $('r-next').disabled = n === 0;
+        function drawNth() {
+          const mine = ofCurrent();
+          $('nth').textContent = !mine.length ? '' : cur < 0 ? `${mine.length}` : `${mine.indexOf(cur) + 1} of ${mine.length}`;
+          $('prev').disabled = $('next').disabled = !mine.length;
         }
 
+        /** Picks a hit, opening its text if another one is on the page. */
         function goTo(i, scroll = true) {
-          const n = reading.hits.length;
-          if (!n) return;
-          reading.cur = (i + n) % n;
+          if (hits[i].document !== current) { openDoc(hits[i].document); drawDocs(); }
+          cur = i;
           let first = null;
-          $('r-body').querySelectorAll('mark').forEach((m) => {
-            const on = Number(m.dataset.hit) === reading.cur;
+          $('text').querySelectorAll('mark').forEach((m) => {
+            const on = Number(m.dataset.hit) === cur;
             m.classList.toggle('cur', on);
             if (on) first ??= m;
           });
           if (scroll) first?.scrollIntoView({ block: 'center' });
-          drawReaderCount();
+          if (!$('vpage').hidden) $('vpage').value = String(hits[i].page);
+          let row = null;
+          document.querySelectorAll('.hit').forEach((li) => { const on = Number(li.dataset.i) === cur; li.classList.toggle('on', on); if (on) row = li; });
+          const list = $('hits');
+          if (row && (row.offsetTop < list.scrollTop + 36 || row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)) list.scrollTop = Math.max(0, row.offsetTop - list.clientHeight / 2);
+          drawNth();
         }
-        const nextMatch = () => goTo(reading.cur + 1);
-        const previousMatch = () => goTo(reading.cur < 0 ? -1 : reading.cur - 1);
 
-        $('open-reader').addEventListener('click', () => { const doc = docs.find((d) => d.id === view.docId); if (doc) openReader(doc, q.value); });
-        $('r-close').addEventListener('click', () => $('reader').close());
-        $('reader').addEventListener('close', () => {
-          // Carry the search back to the main page.
-          document.documentElement.style.overflow = '';
-          const { doc } = reading;
-          reading = null;
-          if ($('r-q').value.trim()) q.value = $('r-q').value;
-          view = { docId: doc.id, page: 0 };
-          runSearch();
+        /** The next or previous match in this text, going round at the ends. */
+        function step(by) {
+          const mine = ofCurrent();
+          if (!mine.length) return;
+          const at = mine.indexOf(cur);
+          goTo(mine[at < 0 ? (by > 0 ? 0 : mine.length - 1) : (at + by + mine.length) % mine.length]);
+        }
+
+        $('copy-clean').addEventListener('click', async () => {
+          const b = $('copy-clean');
+          try {
+            await navigator.clipboard.writeText(current.pages.map((p) => normalizeKhmer(p)).join('\n\n'));
+            b.textContent = 'Copied';
+          } catch {
+            b.textContent = 'Copy failed';
+          }
+          setTimeout(() => { b.textContent = 'Copy cleaned text'; }, 1500);
         });
-        $('r-q').addEventListener('input', debounce(() => searchReader(), 150));
-        $('r-q').addEventListener('keydown', (e) => {
+        $('hits').addEventListener('click', (e) => { const li = e.target.closest('.hit'); if (li) goTo(Number(li.dataset.i)); });
+        $('text').addEventListener('click', (e) => { const m = e.target.closest('mark[data-hit]'); if (m && !m.closest('a')) goTo(Number(m.dataset.hit), false); });
+        $('vpage').addEventListener('change', (e) => sectionsOf(current)[Number(e.target.value)]?.scrollIntoView({ block: 'start' }));
+        $('prev').addEventListener('click', () => step(-1));
+        $('next').addEventListener('click', () => step(1));
+        q.addEventListener('input', debounce(() => runSearch(), 150));
+        q.addEventListener('keydown', (e) => {
           if (e.key !== 'Enter' || e.isComposing) return;
           e.preventDefault();
-          if (reading.hits.length) (e.shiftKey ? previousMatch : nextMatch)();
+          step(e.shiftKey ? -1 : 1);
         });
-        $('r-next').addEventListener('click', nextMatch);
-        $('r-prev').addEventListener('click', previousMatch);
-        $('r-body').addEventListener('click', (e) => { const m = e.target.closest('mark[data-hit]'); if (m && !m.closest('a')) goTo(Number(m.dataset.hit), false); });
+        $('order').addEventListener('change', () => { drawHits(); if (cur >= 0) goTo(cur, false); });
+        $('q-clear').addEventListener('click', () => { q.value = ''; q.focus(); runSearch(false); });
+        $('tol').addEventListener('input', (e) => { tol = Number(e.target.value); $('tol-out').textContent = tol.toFixed(2); runSearch(false); });
 
         /* ---------- Progress ---------- */
         function progress(msg, isError = false) {
@@ -809,15 +770,18 @@ for (const hit of hits) {
         /* ---------- Adding files, links and text ---------- */
         async function addFiles(files) {
           const problems = [];
+          let first = null;
           for (const file of files) {
             try {
               progress(`Reading ${file.name}…`);
               const read = await readFile(file);
-              addDoc({ name: file.name, unit: null, ...read });
+              const doc = addDoc({ name: file.name, unit: null, ...read });
+              first ??= doc;
             } catch (err) {
               problems.push(`${file.name}: ${err.message}`);
             }
           }
+          if (first) showNew(first);
           if (problems.length) progress(`Could not open ${problems.join(' ')}`, true);
           else progress('');
         }
@@ -853,7 +817,7 @@ for (const hit of hits) {
             const doc = addDoc({ unit: null, ...read, name, url: finalUrl });
             progress('');
             $('url').value = '';
-            openReader(doc, '');
+            showNew(doc);
           } catch (err) {
             progress(`Could not import that link: ${err.message}`, true);
           } finally {
@@ -862,10 +826,11 @@ for (const hit of hits) {
         }
 
         $('file').addEventListener('change', (e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; if (fs.length) addFiles(fs); });
-        const drop = $('drop');
-        ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-        ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-        drop.addEventListener('drop', (e) => { const fs = [...(e.dataTransfer?.files ?? [])]; if (fs.length) addFiles(fs); });
+        // Files can be dropped anywhere: outside the box, the browser would leave this page to open them.
+        const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+        ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { if (hasFiles(e)) { e.preventDefault(); $('drop').classList.add('over'); } }));
+        ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { if (hasFiles(e)) { e.preventDefault(); $('drop').classList.remove('over'); } }));
+        document.addEventListener('drop', (e) => { const fs = [...(e.dataTransfer?.files ?? [])]; if (fs.length) addFiles(fs); });
         $('url-go').addEventListener('click', () => importUrl($('url').value));
         $('url').addEventListener('keydown', (e) => { if (e.key === 'Enter') importUrl($('url').value); });
         $('url-example').addEventListener('click', () => { $('url').value = 'https://km.wikipedia.org/wiki/ភ្នំពេញ'; importUrl($('url').value); });
@@ -875,8 +840,8 @@ for (const hit of hits) {
           const name = $('paste-name').value.trim() || (firstLine.length > 48 ? `${firstLine.slice(0, 48)}…` : firstLine) || 'Pasted text';
           const doc = addDoc({ name, kind: 'paste', pages: [text], unit: null });
           $('paste').value = ''; $('paste-name').value = '';
-          progress(doc.cleanup ? `Added “${name}”. Fixed ${doc.cleanup}.` : `Added “${name}”.`);
-          if (!q.value.trim()) { view = { docId: doc.id, page: 0 }; drawViewer(); }
+          progress('');
+          showNew(doc);
         }
         $('paste-go').addEventListener('click', () => addPasted($('paste').value));
         // Pasting into the empty box adds the text straight away.
@@ -894,26 +859,6 @@ for (const hit of hits) {
           if (m === 'link') $('url').focus();
           if (m === 'paste') $('paste').focus();
         }));
-
-        /* ---------- Sample documents ---------- */
-        addDoc({
-          name: 'Sample news article: Water Festival',
-          kind: 'web',
-          unit: null,
-          pages: ['បុណ្យអុំទូកឆ្នាំនេះទាក់ទាញភ្ញៀវទេសចរយ៉ាងច្រើន\n\nភ្នំពេញ ៖ ព្រះរាជពិធីបុណ្យអុំទូក បណ្តែតប្រទីប និងសំពះព្រះខែ អកអំបុក ត្រូវបានប្រារព្ធឡើងយ៉ាងអធិកអធមនៅមុខព្រះបរមរាជវាំង។ ទូកងជាងបីរយគ្រឿង មកពីគ្រប់ខេត្តទូទាំងប្រទេស បានចូលរួមប្រណាំងនៅលើទន្លេសាប។\n\nប្រជាពលរដ្ឋជាច្រើនមកពីខេត្តកំពង់ចាម ព្រៃវែង និងតាកែវ បានធ្វើដំណើរមករាជធានីភ្នំពេញ ដើម្បីទស្សនាការប្រណាំងទូក។ ឈ្មួញលក់នំបញ្ចុក អំបុក និងកាហ្វេទឹកដោះគោ និយាយថា ការលក់ដូរឆ្នាំនេះល្អជាងឆ្នាំមុន។\n\nអាជ្ញាធររាជធានីភ្នំពេញបានដាក់កម្លាំងសមត្ថកិច្ចជាងប្រាំពាន់នាក់ ដើម្បីរក្សាសន្តិសុខ។ មន្ទីរពេទ្យកាល់ម៉ែត និងមន្ទីរពេទ្យកុមារជាតិ បានត្រៀមក្រុមគ្រូពេទ្យសម្រាប់ករណីបន្ទាន់។\n\nThe Water Festival (Bon Om Touk) drew large crowds to the riverside in Phnom Penh, with boat teams from every province.'],
-        });
-        addDoc({
-          name: 'Sample Facebook post (with invisible spaces)',
-          kind: 'paste',
-          unit: null,
-          pages: ['ថ្ងៃនេះ\u200Bខ្ញុំ\u200Bបាន\u200Bទៅ\u200Bញ៉ាំ\u200Bនំបញ្ចុក\u200Bជាមួយ\u200Bមិត្តភក្តិ\u200Bនៅ\u200Bផ្សារ\u200Bថ្មី\u200B។\u200Bម្ហូប\u200Bឆ្ងាញ់\u200Bណាស់\u200B!\u200Bស្អែក\u200Bយើង\u200Bនឹង\u200Bទៅ\u200Bលេង\u200Bខេត្ត\u200Bកំពត\u200Bនិង\u200Bកែប\u200Bទិញ\u200Bម្រេច\u200Bកំពត\u200B។\n\nស្រ្តី\u200Bលក់\u200Bនំ\u200Bនៅ\u200Bផ្សារ\u200Bនិយាយ\u200Bថា\u200Bភ្ញៀវ\u200Bច្រើន\u200Bណាស់\u200Bថ្ងៃ\u200Bនេះ។'],
-        });
-        addDoc({
-          name: 'Sample Telegram message',
-          kind: 'paste',
-          unit: null,
-          pages: ['សួស្តីបង! ខ្ញុំចង់កក់បន្ទប់សណ្ឋាគារនៅសៀមរាប ២យប់ ពីថ្ងៃទី៣ ដល់ថ្ងៃទី៥ ខែមករា។ តម្លៃប៉ុន្មានដែរបង? បើមានឡានដឹកពីព្រលានយន្តហោះ សូមប្រាប់ខ្ញុំផង។ អរគុណច្រើនបង🙏'],
-        });
 
         /* ---------- How it works ---------- */
         const hq = $('hq');
@@ -944,7 +889,7 @@ for (const hit of hits) {
           let words = '—', riel = '—';
           if (num) { try { words = numberToWords(num[0]); riel = formatRiel(Number(num[0]), { khmerDigits: true }); } catch { words = 'Too large'; } }
           $('tt-out').innerHTML = `
-            <dt>Cleaned</dt><dd>${esc(norm || '—')}${norm !== raw ? ' <small style="color:var(--blue)">fixed</small>' : ''}</dd>
+            <dt>Cleaned</dt><dd>${esc(norm || '—')}${norm !== raw ? ' <small style="color:var(--accent)">fixed</small>' : ''}</dd>
             <dt>Clusters</dt><dd>${esc(splitClusters(norm, { includeWhitespace: false }).join(' | ') || '—')}</dd>
             <dt>Sounds like</dt><dd><i>${esc(toPhonetic(norm) || '—')}</i></dd>
             <dt>In words</dt><dd>${esc(words)}</dd>

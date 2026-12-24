@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search documents · khmer-fuzzy</title>
+<meta name="description" content="Search pages and several documents, with the sentence around each hit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/documents/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Search documents</h1>
+<p class="lead">For results like a search engine's: the page, the sentence around the match, and which document it came from.</p>
+<h2 id="one">One document</h2>
+<p>Pass one string per page, or a single string. Each hit has a <code>passage</code> to show, with the match's position inside it.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { searchDocument, highlight } from 'khmer-fuzzy';
+
+const pages = ['ទំព័រទីមួយ។', 'យើងស្នាក់នៅភ្នំពេញ។ ថ្ងៃស្អែកយើងទៅសៀមរាប។'];
+const [hit] = searchDocument(pages, 'siem reap');
+
+hit.page; // → 1
+highlight(hit.passage.text, [hit.passage.hit]); // → 'ថ្ងៃស្អែកយើងទៅ&lt;mark&gt;សៀមរាប&lt;/mark&gt;។'</pre></div>
+<h2 id="many">Several documents</h2>
+<p>Give each one a <code>pages</code> field and anything else you like. The hit hands your own object back.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { searchDocuments } from 'khmer-fuzzy';
+
+const files = [
+  { name: 'report.docx', pages: ['ខេត្តកំពត'] },
+  { name: 'news', pages: 'ព័ត៌មានពីខេត្តតាកែវ និងកំពត' },
+];
+const hits = searchDocuments(files, 'kampot');
+
+hits.length; // → 2
+hits[1].document.name; // → 'news'</pre></div>
+<h2 id="order">Order and limits</h2>
+<p>Hits come in reading order. Pass <code>sort: 'score'</code> to put the closest first. A single document returns at most 200 hits unless you change <code>limit</code>.</p>
+<h2 id="files">Getting text out of files</h2>
+<p>The library works on text and doesn't open files itself. The search tool does, in one file you can copy from: <a href="https://github.com/MoriartyPuth/khmer-fuzzy/blob/main/demo/readers.js"><code>demo/readers.js</code></a> reads Word, PowerPoint, Excel, LibreOffice, RTF, EPUB, web pages, subtitles and emails.</p>
+<h2 id="damaged">Check for damaged text</h2>
+<p>Text taken from a Khmer PDF is often scrambled, and then no search will work. Test it first, so you can tell people instead of showing no results:</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { checkExtractedKhmer } from 'khmer-fuzzy';
+
+checkExtractedKhmer('ខ្ញុំទៅសៀមរាប។'); // → 'khmer'
+checkExtractedKhmer('hello'); // → 'no-khmer'</pre></div>
+<p>The third answer, <code>'suspect'</code>, means the Khmer looks damaged.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

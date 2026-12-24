@@ -3,6 +3,7 @@
  * createKhmerSearch and findMatches.
  */
 import { normalizeKhmer } from './normalizer.js';
+import { sameLook } from './textmap.js';
 import { toArabicDigits } from './numbers.js';
 import { skeletonWord, toPhonetic, toSkeleton } from './phonology.js';
 
@@ -15,6 +16,7 @@ export interface QueryToken {
 }
 
 export interface PreparedQuery {
+  /** The cleaned query, for comparing spellings (see `sameLook`). */
   norm: string;
   joinedPhonetic: string;
   joinedSkeleton: string;
@@ -93,7 +95,7 @@ export function prepareQuery(query: string, threshold: number): PreparedQuery | 
           : tBits >= 2
             ? 1
             : 0;
-      tokens.push({ norm: w, phonetic: p, skeleton: sk, mask: tMask, minSharedBits });
+      tokens.push({ norm: sameLook(w), phonetic: p, skeleton: sk, mask: tMask, minSharedBits });
       joinedPhonetic += p;
     }
   }
@@ -104,7 +106,7 @@ export function prepareQuery(query: string, threshold: number): PreparedQuery | 
   const mask = computeCharMask(joinedSkeleton);
 
   return {
-    norm,
+    norm: sameLook(norm),
     joinedPhonetic,
     joinedSkeleton,
     tokens,

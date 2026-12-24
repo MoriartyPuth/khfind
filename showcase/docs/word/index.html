@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word add-in · khmer-fuzzy</title>
+<meta name="description" content="A Find by Sound panel inside Microsoft Word for Mac.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/word/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Word add-in</h1>
+<p class="lead">A <i>Find by Sound</i> panel inside Word: search the open document, jump to a place, or highlight every match.</p>
+<div class="note"><b>This is a test version.</b> It is not in the Office store. It is set up for Word on a Mac, and a small server on your computer has to keep running while you use it.</div>
+<h2 id="setup">Set it up</h2>
+<p>First <a href="../install/">build khmer-fuzzy</a>. Then start the server, and leave it running:</p>
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run addin:serve</pre></div>
+<p>In a second terminal, add the panel to Word, then restart Word:</p>
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run addin:sideload</pre></div>
+<h2 id="use">Use it</h2>
+<ol class="steps">
+<li>Open a document, then open <i>Find by Sound</i>.</li>
+<li>Type a word in Khmer or Latin letters. Commas separate several words.</li>
+<li>Click a result to jump to it in the document.</li>
+<li>Use the tolerance slider if you get too many results, or too few.</li>
+</ol>
+<h2 id="clear">Highlights</h2>
+<p><i>Highlight</i> marks every match in yellow. <i>Clear</i> removes every highlight made since the panel was opened, and leaves your own alone unless they are on the same words. The panel forgets its highlights when you close it, so clear them first.</p>
+<h2 id="privacy">Privacy</h2>
+<p>The document is searched inside the panel. Nothing in it is sent anywhere.</p>
+<h2 id="remove">Remove it</h2>
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run addin:unload</pre></div>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

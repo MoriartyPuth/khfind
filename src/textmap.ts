@@ -21,6 +21,13 @@ export const KHMER_FIX_RULES: readonly (readonly [RegExp, string, KhmerFixKind])
   [/\u17D2\u179A((?:\u17D2[\u1780-\u17A2])+)/g, '$1\u17D2\u179A', 'subscriptRoOrder'], // ្រ after other subscripts (ស្ត្រី, not ស្រ្តី)
 ];
 
+/**
+ * `text` for comparing spellings: under another letter, ដ and ត are drawn the same, and
+ * people type either one (កណ្ដាល, កណ្តាល). Keeps the length, so positions stay valid. Only for
+ * comparing: the two can stand for different sounds, so text is never rewritten with this.
+ */
+export const sameLook = (text: string): string => text.replace(/\u17D2\u178A/g, '\u17D2\u178F');
+
 /** Text plus, for each of its UTF-16 units, the index of the original unit it came from. */
 export interface MappedText {
   text: string;

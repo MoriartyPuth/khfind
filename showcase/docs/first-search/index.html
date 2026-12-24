@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first search · khmer-fuzzy</title>
+<meta name="description" content="Search a list, find words inside text, and search documents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/first-search/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Your first search</h1>
+<p class="lead">Three functions cover most uses: one for lists, one for text and one for documents.</p>
+<ol class="steps">
+<li id="list"><b>A list</b>
+<p>For names, products or places. Build the index once, then search it as often as you like.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khmer-fuzzy';
+
+const index = createKhmerSearch(['ភ្នំពេញ', 'សៀមរាប', 'កំពង់ចាម']);
+
+index.search('pnom pen')[0].item; // → 'ភ្នំពេញ'
+index.search('kompong cham')[0].item; // → 'កំពង់ចាម'</pre></div>
+<p>More: <a href="../lists/">Search a list</a>.</p>
+</li>
+<li id="text"><b>Text</b>
+<p>Each match gives its position in the original text, so you can highlight it.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, highlight } from 'khmer-fuzzy';
+
+const text = 'ខ្ញុំចង់ទៅភ្នំពេញនៅថ្ងៃស្អែក។';
+const matches = findMatches(text, 'pnom pen');
+
+matches[0].text; // → 'ភ្នំពេញ'
+highlight(text, matches); // → 'ខ្ញុំចង់ទៅ&lt;mark&gt;ភ្នំពេញ&lt;/mark&gt;នៅថ្ងៃស្អែក។'</pre></div>
+<p>More: <a href="../text/">Search inside text</a>.</p>
+</li>
+<li id="document"><b>A document</b>
+<p>Pass one string per page. Each hit says which page it is on, counting from 0, and gives the sentence around it.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { searchDocument } from 'khmer-fuzzy';
+
+const pages = ['ទំព័រទីមួយ។', 'ខ្ញុំទៅសៀមរាប។'];
+const [hit] = searchDocument(pages, 'siem reap');
+
+hit.page; // → 1
+hit.passage.text; // → 'ខ្ញុំទៅសៀមរាប។'</pre></div>
+<p>More: <a href="../documents/">Search documents</a>.</p>
+</li>
+</ol>
+<h2 id="score">Reading the score</h2>
+<p>Every result has a <code>score</code> from <code>0</code> to <code>1</code>. Zero is an exact match, and higher is looser. To show people a percentage, use <code>Math.round((1 - score) * 100)</code>, which is what this site does.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>
