@@ -3,7 +3,7 @@
 /// <reference lib="dom.iterable" />
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-ignore -- node types are not installed
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 /* The Word add-in, run against a small stand-in for Word that remembers what is highlighted. */
 
@@ -42,7 +42,7 @@ async function press(id: string): Promise<void> {
 
 beforeEach(async () => {
   paragraphs = [para('ទៅភ្នំពេញ ហើយមកភ្នំពេញ'), para('ទៅសៀមរាប')];
-  document.body.innerHTML = /<body[^>]*>([^]*)<\/body>/.exec(readFileSync('word-addin/src/taskpane.html', 'utf8'))![1]!.replace(/<script[^]*?<\/script>/g, '');
+  document.body.innerHTML = /<body[^>]*>([^]*)<\/body>/.exec(readFileSync('word-addin/src/index.html', 'utf8'))![1]!.replace(/<script[^]*?<\/script>/g, '');
   Object.assign(window, { Word: fakeWord(), Office: { HostType: { Word: 'Word' }, onReady: (start: (info: object) => void) => start({ host: 'Word' }) } });
   vi.resetModules();
   // @ts-ignore -- plain JavaScript
@@ -50,6 +50,36 @@ beforeEach(async () => {
 });
 
 describe('Word add-in', () => {
+  it('tells Word where to find files that are really on the site', () => {
+    const urls = [...readFileSync('word-addin/manifest.xml', 'utf8').matchAll(/DefaultValue="(https?:[^"]+)"/g)].map((m) => m[1]!);
+    const panel = urls.filter((u) => u.startsWith('https://khfind.puthcambo.dev/word/')).map((u) => u.slice(34) || 'index.html');
+    expect(panel).toContain('index.html');
+    for (const file of panel) expect(existsSync(`word-addin/src/${file}`), file).toBe(true);
+    expect(urls.filter((u) => u.startsWith('http:'))).toEqual([]);
+  });
+
+  it('searches while you type, and keeps only the newest answer', async () => {
+    const type = (text: string) => { $('q').value = text; $('q').dispatchEvent(new Event('input')); };
+    type('phnom');
+    type('siem reap');
+    await vi.waitFor(() => expect(document.querySelectorAll('.hit')).toHaveLength(1));
+    expect($('hits').textContent).toContain('សៀមរាប');
+    type('');
+    await vi.waitFor(() => expect(document.querySelectorAll('.hit')).toHaveLength(0));
+    // Two reads of the document at once: the older one finishes last.
+    const run = (window as any).Word.run;
+    let slow!: () => void;
+    (window as any).Word.run = async (act: unknown) => { await new Promise<void>((r) => (slow = r)); return run(act); };
+    const older = find('phnom penh');
+    (window as any).Word.run = run;
+    await find('siem reap');
+    slow();
+    await older;
+    await settle();
+    expect($('hits').textContent).toContain('សៀមរាប');
+    expect($('hits').textContent).not.toContain('ភ្នំពេញ');
+  });
+
   it('clears the highlights of every search, not only the last one', async () => {
     await find('phnom penh');
     await press('highlight');

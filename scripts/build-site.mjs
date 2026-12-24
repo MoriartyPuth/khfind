@@ -44,11 +44,19 @@ cpSync(join(root, 'browser-extension', 'build'), extension, { recursive: true })
 execFileSync('zip', ['-qrX', 'khfind-extension.zip', 'khfind-extension'], { cwd: site });
 rmSync(extension, { recursive: true });
 
-// Sent with every page by Cloudflare.
+// The Word add-in's panel, and the file people add to Word.
+execFileSync(process.execPath, [join(root, 'scripts', 'addin.mjs'), 'build'], { stdio: 'inherit' });
+cpSync(join(root, 'word-addin', 'build'), join(site, 'word'), { recursive: true });
+cpSync(join(root, 'word-addin', 'manifest.xml'), join(site, 'khfind-word.xml'));
+
+// Sent with every page by Cloudflare. Word on the web shows the panel inside its own page.
 writeFileSync(join(site, '_headers'), `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
+
+/word/*
+  ! X-Frame-Options
 `);
 
 // One icon for every page.

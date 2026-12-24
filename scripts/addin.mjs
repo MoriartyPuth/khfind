@@ -1,9 +1,9 @@
 // Word add-in helper.
 //   node scripts/addin.mjs build      copy the panel + built library into word-addin/build/
 //   node scripts/addin.mjs serve      build, then serve it at http://localhost:3100
-//   node scripts/addin.mjs sideload   put the manifest where Word for Mac looks for test add-ins
+//   node scripts/addin.mjs sideload   add it to Word for Mac, loading from this computer instead of the site
 //   node scripts/addin.mjs unload     remove it again
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { dirname, extname, join, normalize, sep } from 'node:path';
@@ -14,7 +14,9 @@ const addin = join(root, 'word-addin');
 const out = join(addin, 'build');
 const PORT = 3100;
 const WEF = join(homedir(), 'Library/Containers/com.microsoft.Word/Data/Documents/wef');
-const MANIFEST_COPY = join(WEF, 'khfind-find-by-sound.xml');
+const MANIFEST_COPY = join(WEF, 'khfind-word.xml'); // the name people download it under, so there is only ever one
+const OLD_COPIES = ['khmer-fuzzy-find-by-sound.xml', 'khfind-find-by-sound.xml'].map((name) => join(WEF, name)); // from earlier versions
+const HOSTED = 'https://khfind.puthcambo.dev/word/';
 
 function build() {
   const lib = join(root, 'dist', 'index.js');
@@ -33,7 +35,7 @@ function serve() {
     let file = null;
     try {
       const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\])+/, '');
-      const wanted = join(out, path || 'taskpane.html');
+      const wanted = join(out, path || 'index.html');
       if (wanted.startsWith(out + sep) && statSync(wanted).isFile()) file = wanted;
     } catch { /* no such file, or not a real address (/%zz, /%00) */ }
     if (!file) {
@@ -42,17 +44,18 @@ function serve() {
     }
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(readFileSync(file));
-  }).listen(PORT, '127.0.0.1', () => console.log(`Serving the Word add-in at http://localhost:${PORT}/taskpane.html`));
+  }).listen(PORT, '127.0.0.1', () => console.log(`Serving the Word add-in at http://localhost:${PORT}/`));
 }
 
 function sideload() {
   mkdirSync(WEF, { recursive: true });
-  cpSync(join(addin, 'manifest.xml'), MANIFEST_COPY);
-  console.log(`Copied the manifest to ${MANIFEST_COPY}\nRestart Word, then: Home tab > Add-ins (or Insert > Add-ins > My Add-ins) > Khmer Find by Sound.`);
+  for (const old of OLD_COPIES) rmSync(old, { force: true });
+  writeFileSync(MANIFEST_COPY, readFileSync(join(addin, 'manifest.xml'), 'utf8').replaceAll(HOSTED, `http://localhost:${PORT}/`));
+  console.log(`Copied the manifest to ${MANIFEST_COPY}\nRestart Word and open a document, then: Home > Add-ins > khfind.`);
 }
 
 function unload() {
-  rmSync(MANIFEST_COPY, { force: true });
+  for (const copy of [MANIFEST_COPY, ...OLD_COPIES]) rmSync(copy, { force: true });
   console.log('Removed the test manifest. Restart Word to drop the add-in.');
 }
 

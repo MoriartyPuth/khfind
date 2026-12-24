@@ -18,6 +18,8 @@ let hits = [];
 let current = -1;
 let highlighted = []; // every place highlighted from here, over all searches, so only those are cleared
 let inWord = false;
+let searches = 0;
+let typing;
 
 /** Word's search treats ^ as a special character. */
 const wordSearchText = (s) => s.replace(/\^/g, '^^');
@@ -63,6 +65,8 @@ function status(html, warn = false) {
 }
 
 async function find() {
+  clearTimeout(typing);
+  const mine = ++searches;
   const query = $('q').value.trim();
   if (!query) {
     hits = [];
@@ -70,9 +74,9 @@ async function find() {
     status('Type a word to find.');
     return;
   }
-  $('go').disabled = true;
   try {
     const paragraphs = await readParagraphs();
+    if (mine !== searches) return; // something newer was typed
     const t0 = performance.now();
     hits = toPlaces(paragraphs, searchDocument(paragraphs, query, { threshold: tolerance, limit: 500, maxPassageLength: 140 }));
     const ms = performance.now() - t0;
@@ -86,9 +90,7 @@ async function find() {
     current = -1;
     draw();
   } catch (err) {
-    status(`Could not read the document: ${esc(err.message)}`, true);
-  } finally {
-    $('go').disabled = false;
+    if (mine === searches) status(`Could not read the document: ${esc(err.message)}`, true);
   }
 }
 
@@ -126,14 +128,15 @@ async function select(i) {
 }
 
 async function highlightAll() {
+  const targets = hits; // a new search may replace them meanwhile
   try {
-    const ranges = await withRanges(hits, (rs) => {
+    const ranges = await withRanges(targets, (rs) => {
       for (const r of rs) if (r) r.font.highlightColor = 'Yellow';
       return rs;
     });
     const done = ranges.filter(Boolean).length;
-    highlighted = addPlaces(highlighted, hits.filter((_, i) => ranges[i]));
-    status(`Highlighted <b>${done}</b> ${done === 1 ? 'place' : 'places'}.${done < hits.length ? ' Some places changed since the search and were skipped.' : ''}`);
+    highlighted = addPlaces(highlighted, targets.filter((_, i) => ranges[i]));
+    status(`Highlighted <b>${done}</b> ${done === 1 ? 'place' : 'places'}.${done < targets.length ? ' Some places changed since the search and were skipped.' : ''}`);
     draw();
   } catch (err) {
     status(`Could not highlight: ${esc(err.message)}`, true);
@@ -159,6 +162,12 @@ async function clearHighlights() {
   }
 }
 
+/** Searches shortly after the last change, so a long document isn't read for every letter. */
+const findSoon = () => {
+  clearTimeout(typing);
+  typing = setTimeout(find, 250);
+};
+$('q').addEventListener('input', findSoon);
 $('form').addEventListener('submit', (e) => {
   e.preventDefault();
   find();
@@ -166,7 +175,7 @@ $('form').addEventListener('submit', (e) => {
 $('tol').addEventListener('input', (e) => {
   tolerance = Number(e.target.value);
   $('tol-out').textContent = tolerance.toFixed(2);
-  if ($('q').value.trim()) find();
+  if ($('q').value.trim()) findSoon();
 });
 $('hits').addEventListener('click', (e) => {
   const li = e.target.closest('.hit');
@@ -175,7 +184,7 @@ $('hits').addEventListener('click', (e) => {
 $('highlight').addEventListener('click', highlightAll);
 $('clear').addEventListener('click', clearHighlights);
 
-// Outside Word (opening taskpane.html in a browser), search a sample text so the panel
+// Outside Word (opening the panel in a browser), search a sample text so the panel
 // can still be tried; selecting and highlighting need Word.
 const SAMPLE_PARAGRAPHS = [
   'បុណ្យអុំទូកឆ្នាំនេះទាក់ទាញភ្ញៀវទេសចរយ៉ាងច្រើន',
