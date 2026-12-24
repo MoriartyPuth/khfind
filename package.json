@@ -87,6 +87,7 @@
     "addin:unload": "node scripts/addin.mjs unload"
   },
   "devDependencies": {
+    "jsdom": "^31.3.0",
     "tsup": "^8.5.0",
     "typescript": "^5.7.3",
     "vitest": "^3.0.5"
