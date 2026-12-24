@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser extension · khfind</title>
+<meta name="description" content="Search any page you are reading for Khmer words by sound, in Chrome, Edge or Brave.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/extension/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Browser extension</h1>
+<p class="lead">A search bar for any page you are reading: type how a word sounds, and every match on the page is highlighted.</p>
+<div class="note"><b>This is a test version.</b> It is not in the Chrome Web Store yet, so you add it by hand and it does not update by itself. It works in Chrome, Edge and Brave on a computer.</div>
+<h2 id="setup">Add it to your browser</h2>
+<ol class="steps">
+<li><a href="../../khfind-extension.zip" download>Download the extension</a> and unzip it. Keep the <code>khfind-extension</code> folder somewhere it can stay, because the browser runs it from there.</li>
+<li>Open <code>chrome://extensions</code> and turn on <i>Developer mode</i>.</li>
+<li>Choose <i>Load unpacked</i> and pick the <code>khfind-extension</code> folder.</li>
+<li>Click the puzzle icon in the toolbar and pin khfind.</li>
+</ol>
+<h2 id="use">Use it</h2>
+<ol class="steps">
+<li>Open a page with Khmer text and click the khfind button, or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> (<kbd>Option</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> on a Mac).</li>
+<li>Type a word in Khmer or Latin letters, such as <code>pnom pen</code>. Commas separate several words.</li>
+<li>Press <kbd>Enter</kbd> for the next match, <kbd>Shift</kbd>+<kbd>Enter</kbd> for the one before, and <kbd>Esc</kbd> to close the bar.</li>
+</ol>
+<p>Select a word before you open the bar to search for that word. When a page loads more as you scroll, the new text is searched too. To change the shortcut, open <code>chrome://extensions/shortcuts</code>.</p>
+<h2 id="limits">What it cannot search</h2>
+<ul>
+<li>The browser's own pages, its extension store and PDFs. The button shows a small <b>!</b> there.</li>
+<li>Google Docs, which draws its text as a picture.</li>
+<li>Text inside a frame from another site, such as a post shown in a news article.</li>
+</ul>
+<h2 id="privacy">Privacy</h2>
+<p>The extension can read a page only after you open the bar on it. The search runs on your computer, and nothing on the page is sent anywhere.</p>
+<h2 id="remove">Remove it</h2>
+<p>Open <code>chrome://extensions</code>, choose <i>Remove</i> under khfind, then delete the folder.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>
