@@ -1,5 +1,6 @@
 // Builds the public site into site/: the showcase pages (showcase/) with the demo at demo/.
 // Run `npm run build` first. worker/ serves the result, with the web link importer at /fetch.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -35,6 +36,14 @@ writeFileSync(join(out, 'index.html'), html);
 cpSync(lib, join(out, 'khfind.js'));
 cpSync(join(root, 'demo', 'readers.js'), join(out, 'readers.js'));
 for (const folder of ['vendor', 'fonts']) cpSync(join(root, 'demo', folder), join(out, folder), { recursive: true });
+
+// The browser extension, as a zip people can download.
+await import('./extension.mjs');
+const extension = join(site, 'khfind-extension');
+cpSync(join(root, 'browser-extension', 'build'), extension, { recursive: true });
+execFileSync('zip', ['-qrX', 'khfind-extension.zip', 'khfind-extension'], { cwd: site });
+rmSync(extension, { recursive: true });
+
 // Sent with every page by Cloudflare.
 writeFileSync(join(site, '_headers'), `/*
   X-Content-Type-Options: nosniff
