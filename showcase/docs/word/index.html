@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Word add-in · khfind</title>
-<meta name="description" content="A Find by Sound panel inside Microsoft Word for Mac.">
+<meta name="description" content="A Find by Sound panel inside Microsoft Word.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
@@ -18,25 +18,35 @@
 <main class="prose">
 <h1>Word add-in</h1>
 <p class="lead">A <i>Find by Sound</i> panel inside Word: search the open document, jump to a place, or highlight every match.</p>
-<div class="note"><b>This is a test version.</b> It is not in the Office store. It is set up for Word on a Mac, and a small server on your computer has to keep running while you use it.</div>
-<h2 id="setup">Set it up</h2>
-<p>First <a href="../install/">build khfind</a>. Then start the server, and leave it running:</p>
-<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run addin:serve</pre></div>
-<p>In a second terminal, add the panel to Word, then restart Word:</p>
-<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run addin:sideload</pre></div>
+<div class="note"><b>This is a test version.</b> It is not in the Office store yet, so you add it by hand. We test it in Word on a Mac; it has not been tried in Word on the web or on Windows yet.</div>
+<p>First, <a href="../../khfind-word.xml" download>download khfind-word.xml</a>. It is a small file that tells Word where to find the panel. You need to be online to open the panel.</p>
+<h2 id="mac">Word on a Mac</h2>
+<ol class="steps">
+<li>In Finder, press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> and go to <code>~/Library/Containers/com.microsoft.Word/Data/Documents</code></li>
+<li>Open the <code>wef</code> folder there, or make one with that name, and put the file in it.</li>
+<li>Restart Word and open a document.</li>
+<li>Choose <i>Home</i>, then <i>Add-ins</i>, then khfind.</li>
+</ol>
+<h2 id="web">Word on the web</h2>
+<ol class="steps">
+<li>Open a document, then choose <i>Home</i>, <i>Add-ins</i>, <i>More Settings</i>.</li>
+<li>Choose <i>Upload My Add-in</i> and pick the file.</li>
+</ol>
+<h2 id="windows">Word on Windows</h2>
+<p>Word on the web is the easier way there. To add it to the Windows app, put the file in a shared folder that Word trusts: Microsoft <a href="https://learn.microsoft.com/en-us/office/dev/add-ins/testing/create-a-network-shared-folder-catalog-for-task-pane-and-content-add-ins">explains how</a>.</p>
 <h2 id="use">Use it</h2>
 <ol class="steps">
 <li>Open a document, then open <i>Find by Sound</i>.</li>
-<li>Type a word in Khmer or Latin letters. Commas separate several words.</li>
+<li>Type a word in Khmer or Latin letters. Results appear as you type. Commas separate several words.</li>
 <li>Click a result to jump to it in the document.</li>
 <li>Use the tolerance slider if you get too many results, or too few.</li>
 </ol>
 <h2 id="clear">Highlights</h2>
 <p><i>Highlight</i> marks every match in yellow. <i>Clear</i> removes every highlight made since the panel was opened, and leaves your own alone unless they are on the same words. The panel forgets its highlights when you close it, so clear them first.</p>
 <h2 id="privacy">Privacy</h2>
-<p>The document is searched inside the panel. Nothing in it is sent anywhere.</p>
+<p>The panel is loaded from this site, and the document is searched inside it, on your computer. Nothing in your document is sent anywhere.</p>
 <h2 id="remove">Remove it</h2>
-<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run addin:unload</pre></div>
+<p>On a Mac, delete <code>khfind-word.xml</code> from the <code>wef</code> folder and restart Word.</p>
 
 <nav id="pager" aria-label="Previous and next page"></nav>
 </main>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Word add-in manifest for local testing. Paths point at http://localhost:3100, served by
-  `npm run addin:serve`. Before publishing, replace localhost with the hosted address.
+  The Word add-in, loaded from the khfind site. `npm run addin:sideload` installs a copy that
+  loads from `npm run addin:serve` on this computer instead.
 -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -9,17 +9,14 @@
            xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
            xsi:type="TaskPaneApp">
   <Id>57b6a894-8f2d-42f5-b31b-4c331145e742</Id>
-  <Version>0.1.0.0</Version>
+  <Version>0.2.0.0</Version>
   <ProviderName>khfind</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
-  <DisplayName DefaultValue="Khmer Find by Sound"/>
+  <DisplayName DefaultValue="khfind: Khmer find by sound"/>
   <Description DefaultValue="Find Khmer words in your document by how they sound: Khmer, Khmerglish or English, however they're spelled."/>
-  <IconUrl DefaultValue="http://localhost:3100/assets/icon-32.png"/>
-  <HighResolutionIconUrl DefaultValue="http://localhost:3100/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://github.com/MoriartyPuth/khfind"/>
-  <AppDomains>
-    <AppDomain>http://localhost:3100</AppDomain>
-  </AppDomains>
+  <IconUrl DefaultValue="https://khfind.puthcambo.dev/word/assets/icon-32.png"/>
+  <HighResolutionIconUrl DefaultValue="https://khfind.puthcambo.dev/word/assets/icon-64.png"/>
+  <SupportUrl DefaultValue="https://khfind.puthcambo.dev/docs/word/"/>
   <Hosts>
     <Host Name="Document"/>
   </Hosts>
@@ -29,7 +26,7 @@
     </Sets>
   </Requirements>
   <DefaultSettings>
-    <SourceLocation DefaultValue="http://localhost:3100/taskpane.html"/>
+    <SourceLocation DefaultValue="https://khfind.puthcambo.dev/word/"/>
   </DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
@@ -74,18 +71,18 @@
     </Hosts>
     <Resources>
       <bt:Images>
-        <bt:Image id="Icon.16x16" DefaultValue="http://localhost:3100/assets/icon-16.png"/>
-        <bt:Image id="Icon.32x32" DefaultValue="http://localhost:3100/assets/icon-32.png"/>
-        <bt:Image id="Icon.80x80" DefaultValue="http://localhost:3100/assets/icon-80.png"/>
+        <bt:Image id="Icon.16x16" DefaultValue="https://khfind.puthcambo.dev/word/assets/icon-16.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="https://khfind.puthcambo.dev/word/assets/icon-32.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="https://khfind.puthcambo.dev/word/assets/icon-80.png"/>
       </bt:Images>
       <bt:Urls>
-        <bt:Url id="Taskpane.Url" DefaultValue="http://localhost:3100/taskpane.html"/>
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/MoriartyPuth/khfind"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="https://khfind.puthcambo.dev/word/"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://khfind.puthcambo.dev/docs/word/"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="Group.Label" DefaultValue="Khmer"/>
+        <bt:String id="Group.Label" DefaultValue="khfind"/>
         <bt:String id="Button.Label" DefaultValue="Find by Sound"/>
-        <bt:String id="GetStarted.Title" DefaultValue="Khmer Find by Sound is ready"/>
+        <bt:String id="GetStarted.Title" DefaultValue="khfind is ready"/>
       </bt:ShortStrings>
       <bt:LongStrings>
         <bt:String id="Button.Tooltip" DefaultValue="Find Khmer words in this document by how they sound."/>

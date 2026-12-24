@@ -1,43 +1,42 @@
 <!doctype html>
-<html lang="km">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Khmer find by sound</title>
+    <title>khfind for Word</title>
     <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
     <style>
       :root {
         color-scheme: light dark;
-        --bg: light-dark(#ffffff, #1f1f1f);
-        --ink: light-dark(#1b1b1b, #ececec);
-        --muted: light-dark(#616161, #a8a8a8);
-        --line: light-dark(#e1e1e1, #3a3a3a);
-        --soft: light-dark(#f5f5f5, #2a2a2a);
-        --blue: light-dark(#032ea1, #8fa8ff);
-        --on-blue: light-dark(#ffffff, #10172e);
-        --mark-bg: light-dark(#dfe7ff, #24325f);
-        --mark-ink: light-dark(#032ea1, #d4deff);
-        --warn: light-dark(#8a4b00, #ffcf87);
+        --bg: light-dark(#fbfaf7, #121419);
+        --ink: light-dark(#16181d, #e6e6e1);
+        --muted: light-dark(#5f6573, #a0a5b0);
+        --line: light-dark(#e4e1da, #2a2f3a);
+        --soft: light-dark(#f3f1ec, #1d2129);
+        --accent: light-dark(#b3192d, #ff6b7d);
+        --on-accent: light-dark(#ffffff, #1a0b0e);
+        --mark-bg: light-dark(#f7dfe2, #4a1f29);
+        --mark-ink: light-dark(#8f1223, #ffd3d9);
+        --warn: light-dark(#7a4a00, #ffcf87);
       }
       * { box-sizing: border-box; min-width: 0; }
       [hidden] { display: none !important; }
       html, body { margin: 0; }
-      body { background: var(--bg); color: var(--ink); font: 14px/1.55 'Segoe UI', 'Noto Sans Khmer', 'Khmer OS System', system-ui, sans-serif; }
+      body { background: var(--bg); color: var(--ink); font: 14px/1.55 'Segoe UI', system-ui, 'Khmer Sangam MN', 'Leelawadee UI', 'Noto Sans Khmer', sans-serif; }
       button, input { font: inherit; color: inherit; }
       button { cursor: pointer; }
-      :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; padding: 0 1px; }
       main { padding: 14px 14px 20px; }
       h1 { font-size: 17px; font-weight: 600; margin: 0 0 2px; }
       .sub { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
-      .search { display: flex; gap: 6px; }
-      .search input { flex: 1; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 15px; background: var(--bg); }
-      .btn { border: 1px solid var(--blue); background: var(--blue); color: var(--on-blue); border-radius: 6px; padding: 7px 12px; font-weight: 600; white-space: nowrap; }
-      .btn.ghost { background: transparent; color: var(--blue); }
+      .search input { width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 15px; background: var(--bg); }
+      .btn { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); border-radius: 6px; padding: 7px 12px; font-weight: 600; white-space: nowrap; }
+      .btn.ghost { background: transparent; color: var(--accent); }
       .btn:disabled { opacity: 0.5; cursor: default; }
       .row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
       .tol { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
-      .tol input { width: 96px; accent-color: var(--blue); }
+      .tol input { width: 96px; accent-color: var(--accent); }
       .tol output { font-variant-numeric: tabular-nums; color: var(--ink); }
       .status { margin: 12px 0 6px; color: var(--muted); font-size: 13px; }
       .status b { color: var(--ink); font-weight: 600; }
@@ -46,7 +45,7 @@
       .hits { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
       .hit button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 9px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
       .hit button:hover, .hit.on button { background: var(--soft); }
-      .hit button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+      .hit button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .hit .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
       .hit .pass { font-size: 15px; overflow-wrap: anywhere; }
       .empty { color: var(--muted); padding: 12px 2px; }
@@ -60,7 +59,6 @@
 
       <form class="search" id="form">
         <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="phnom penh, សៀមរាប, kampot…" aria-label="Word to find" />
-        <button class="btn" id="go" type="submit">Find</button>
       </form>
       <div class="row">
         <label class="tol" for="tol">Tolerance <input id="tol" type="range" min="0.06" max="0.36" step="0.02" value="0.12" /><output id="tol-out">0.12</output></label>
@@ -73,7 +71,7 @@
       </div>
       <ul class="hits" id="hits"></ul>
 
-      <p class="hint">Click a result to jump to it. Matching is by sound, so ភ្នំពេញ, pnom pen and Phnom Penh all find each other. Nothing leaves this computer.</p>
+      <p class="hint">Click a result to jump to it. Matching is by sound, so ភ្នំពេញ, pnom pen and Phnom Penh all find each other. The search runs on this computer, and your document is not sent anywhere.</p>
     </main>
     <script type="module" src="./taskpane.js"></script>
   </body>
