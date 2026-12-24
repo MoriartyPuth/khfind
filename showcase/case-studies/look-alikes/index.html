@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Two spellings that look the same · khmer-fuzzy</title>
+<title>Two spellings that look the same · khfind</title>
 <meta name="description" content="Many Khmer words can be typed two ways with no visible difference. In 800 articles, searching for one spelling of Kandal misses 64% of the places it appears.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -49,7 +49,7 @@
     <div class="controls"><div class="seg" id="typed" role="group" aria-label="Spelling typed"><button type="button" data-v="da">typed with ដ</button><button type="button" data-v="ta">typed with ត</button></div></div>
     <div class="versus2">
       <div><small><span>exact search, like Ctrl+F</span><span id="exact-n"></span></small><p lang="km" id="exact"></p></div>
-      <div><small><span>khmer-fuzzy, by sound</span><span id="sound-n"></span></small><p lang="km" id="sound"></p></div>
+      <div><small><span>khfind, by sound</span><span id="sound-n"></span></small><p lang="km" id="sound"></p></div>
     </div>
     <p class="cap">“Kandal province surrounds the capital, Phnom Penh. Its main town is Ta Khmau.” Both searches run on this page.</p>
   </div>
@@ -92,10 +92,10 @@ sameLook('កណ្ដាល') === sameLook('កណ្តាល'); // → true</
 </section>
 
 <section id="ours">
-  <h2>How khmer-fuzzy handles it</h2>
+  <h2>How khfind handles it</h2>
   <p>It uses the same fix. When it compares spellings, the two letters count as one, so whichever you type, you get both. For these 17 words, which appear 6,598 times in all:</p>
-  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>You type</th><th>Exact search finds</th><th>khmer-fuzzy finds</th></tr></thead><tbody><tr><td>the spelling with <span class="kh" lang="km">ដ</span></td><td>1,876 (28%)</td><td>6,598 (100%)</td></tr><tr><td>the spelling with <span class="kh" lang="km">ត</span></td><td>4,722 (72%)</td><td>6,598 (100%)</td></tr></tbody></table></div>
-  <p>It didn't always. Before this study, khmer-fuzzy relied on sound alone, and <i>d</i> and <i>t</i> are close but not equal. That was enough for most words. But anyone who typed <span class="kh" lang="km">សម្ដេច</span>, a royal title, with <span class="kh" lang="km">ត</span> missed 37 of its 541 places. Counting them here is how the problem was found and fixed.</p>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>You type</th><th>Exact search finds</th><th>khfind finds</th></tr></thead><tbody><tr><td>the spelling with <span class="kh" lang="km">ដ</span></td><td>1,876 (28%)</td><td>6,598 (100%)</td></tr><tr><td>the spelling with <span class="kh" lang="km">ត</span></td><td>4,722 (72%)</td><td>6,598 (100%)</td></tr></tbody></table></div>
+  <p>It didn't always. Before this study, khfind relied on sound alone, and <i>d</i> and <i>t</i> are close but not equal. That was enough for most words. But anyone who typed <span class="kh" lang="km">សម្ដេច</span>, a royal title, with <span class="kh" lang="km">ត</span> missed 37 of its 541 places. Counting them here is how the problem was found and fixed.</p>
 </section>
 
 <section id="surprise">
@@ -109,7 +109,7 @@ sameLook('កណ្ដាល') === sameLook('កណ្តាល'); // → true</
   <details class="tech"><summary>Sample, counting and limits</summary><div class="in">
     <p><b>Sample.</b> 957 random articles from Khmer Wikipedia, fetched on 24 December 2026. The 800 with more than 200 Khmer characters were used, after removing wiki markup. The exact versions are listed in the repository.</p>
     <p><b>Words.</b> The 17 words were picked by hand because they are common and contain one of these letters underneath. They are not a random sample of the vocabulary.</p>
-    <p><b>Found by khmer-fuzzy</b> means a match, at default settings, that overlaps the word. Wrong extra matches are not counted here. See <a href="../../docs/accuracy/">Accuracy</a> for those.</p>
+    <p><b>Found by khfind</b> means a match, at default settings, that overlaps the word. Wrong extra matches are not counted here. See <a href="../../docs/accuracy/">Accuracy</a> for those.</p>
     <p><b>Limits.</b> Wikipedia is edited by many people, and some articles are copied from elsewhere. News sites and chats may show a different split.</p>
     <p><b>Fonts.</b> Noto Sans Khmer, Noto Serif Khmer, Kantumruy Pro, Khmer MN and Khmer Sangam MN, with six words each. Your browser tests the first three above.</p>
     <div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run build

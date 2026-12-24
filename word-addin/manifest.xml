@@ -10,13 +10,13 @@
            xsi:type="TaskPaneApp">
   <Id>57b6a894-8f2d-42f5-b31b-4c331145e742</Id>
   <Version>0.1.0.0</Version>
-  <ProviderName>khmer-fuzzy</ProviderName>
+  <ProviderName>khfind</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Khmer Find by Sound"/>
   <Description DefaultValue="Find Khmer words in your document by how they sound: Khmer, Khmerglish or English, however they're spelled."/>
   <IconUrl DefaultValue="http://localhost:3100/assets/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="http://localhost:3100/assets/icon-64.png"/>
-  <SupportUrl DefaultValue="https://github.com/MoriartyPuth/khmer-fuzzy"/>
+  <SupportUrl DefaultValue="https://github.com/MoriartyPuth/khfind"/>
   <AppDomains>
     <AppDomain>http://localhost:3100</AppDomain>
   </AppDomains>
@@ -43,14 +43,14 @@
           </GetStarted>
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <OfficeTab id="TabHome">
-              <Group id="KhmerFuzzy.Group">
+              <Group id="Khfind.Group">
                 <Label resid="Group.Label"/>
                 <Icon>
                   <bt:Image size="16" resid="Icon.16x16"/>
                   <bt:Image size="32" resid="Icon.32x32"/>
                   <bt:Image size="80" resid="Icon.80x80"/>
                 </Icon>
-                <Control xsi:type="Button" id="KhmerFuzzy.Open">
+                <Control xsi:type="Button" id="Khfind.Open">
                   <Label resid="Button.Label"/>
                   <Supertip>
                     <Title resid="Button.Label"/>
@@ -62,7 +62,7 @@
                     <bt:Image size="80" resid="Icon.80x80"/>
                   </Icon>
                   <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>KhmerFuzzyPane</TaskpaneId>
+                    <TaskpaneId>KhfindPane</TaskpaneId>
                     <SourceLocation resid="Taskpane.Url"/>
                   </Action>
                 </Control>
@@ -80,7 +80,7 @@
       </bt:Images>
       <bt:Urls>
         <bt:Url id="Taskpane.Url" DefaultValue="http://localhost:3100/taskpane.html"/>
-        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/MoriartyPuth/khmer-fuzzy"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://github.com/MoriartyPuth/khfind"/>
       </bt:Urls>
       <bt:ShortStrings>
         <bt:String id="Group.Label" DefaultValue="Khmer"/>

@@ -2,7 +2,7 @@
 // Runs the real library on the page. data-toggle adds a switch for known spellings,
 // data-tries adds buttons with words to try.
 // scripts/build-site.mjs puts the built library next to the demo.
-import { findMatches, highlight } from '../demo/khmer-fuzzy.js';
+import { findMatches, highlight } from '../demo/khfind.js';
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

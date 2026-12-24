@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Search inside text · khmer-fuzzy</title>
+<title>Search inside text · khfind</title>
 <meta name="description" content="Find and highlight words in Khmer text, with exact positions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +20,7 @@
 <p class="lead"><code>findMatches</code> finds every place that sounds like the query, in a sentence or a whole article.</p>
 <h2 id="positions">Positions you can use</h2>
 <p><code>start</code> and <code>end</code> always point into the text you passed in, even when it holds invisible characters or marks in an unusual order. <code>text.slice(start, end)</code> gives the match.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches } from 'khfind';
 
 const text = 'ពិធីនឹងធ្វើនៅខែមករា នៅខេត្តសៀមរាប។';
 const [match] = findMatches(text, 'makara');
@@ -30,14 +30,14 @@ text.slice(match.start, match.end); // → 'មករា'
 match.score; // → 0</pre></div>
 <h2 id="several">Several words at once</h2>
 <p>Commas, semicolons, bars and new lines separate queries. Results come back in the order they appear in the text. A comma inside a number, such as <code>1,500</code>, doesn't split it.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches } from 'khfind';
 
 const matches = findMatches('ពីភ្នំពេញទៅសៀមរាប ឬកំពត', 'kampot, phnom penh, siem reap');
 
 matches.map((m) =&gt; m.text).join(' '); // → 'ភ្នំពេញ សៀមរាប កំពត'</pre></div>
 <h2 id="highlight">Highlight</h2>
 <p><code>highlight</code> puts <code>&lt;mark&gt;</code> around the matches and escapes everything else, so text from strangers can't add its own HTML. You can change the markers:</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, highlight } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, highlight } from 'khfind';
 
 const text = 'ទៅ&lt;b&gt;កំពត&lt;/b&gt;';
 const matches = findMatches(text, 'kampot');

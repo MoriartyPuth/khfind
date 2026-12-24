@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Search a list · khmer-fuzzy</title>
+<title>Search a list · khfind</title>
 <meta name="description" content="Search names, products and places with weighted fields, highlighting and a working search box.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +20,7 @@
 <p class="lead">For contacts, products, places: anything with a name. <code>createKhmerSearch</code> builds an index that you can search again and again.</p>
 <h2 id="fields">Search several fields</h2>
 <p>Name the fields to search in <code>keys</code>. Give a field a lower <code>weight</code> when a match there matters less.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khfind';
 
 const shops = [
   { name: 'ផ្សារថ្មី', city: 'ភ្នំពេញ' },
@@ -37,7 +37,7 @@ results[1].matchedField; // → 'city'</pre></div>
 <p>The café comes first because the words are in its name. The market is in Phnom Penh, so it is found too, a little lower.</p>
 <h2 id="highlight">Highlight the match</h2>
 <p>Each result has <code>ranges</code>, ready for <code>highlight</code>. They refer to the field in <code>matchedField</code>.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch, highlight } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch, highlight } from 'khfind';
 
 const index = createKhmerSearch(['ហាងកាហ្វេភ្នំពេញ']);
 const [result] = index.search('kafe');
@@ -45,7 +45,7 @@ const [result] = index.search('kafe');
 highlight(result.item, result.ranges); // → 'ហាង&lt;mark&gt;កាហ្វេ&lt;/mark&gt;ភ្នំពេញ'</pre></div>
 <h2 id="typing">Search while someone types</h2>
 <p>Half-typed words work, so you can search on every keystroke:</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khfind';
 
 const index = createKhmerSearch(['ទូរស័ព្ទ', 'កុំព្យូទ័រ', 'សៀវភៅ']);
 
@@ -61,7 +61,7 @@ box.addEventListener('input', () =&gt; {
 <h2 id="extra">When nothing matches fully</h2>
 <p>Search doesn't give up at the first miss. It tries half-typed words, then leaves out words that match nothing, then looks for looser spellings and returns only the closest. So <code>phnom penh city</code> still finds <span class="kh" lang="km">ភ្នំពេញ</span>.</p>
 <h2 id="change">Change the list</h2>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khfind';
 
 const index = createKhmerSearch(['កំពត']);
 index.add('កែប');

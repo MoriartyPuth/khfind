@@ -9,7 +9,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = process.env.KHMER_FUZZY_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = process.env.KHFIND_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
 const m = await import(join(root, 'dist', 'index.js'));
 
 // A mixed list of places, food, shops, services and everyday words, as in a shop or directory app.

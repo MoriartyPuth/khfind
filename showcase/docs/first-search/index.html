@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your first search · khmer-fuzzy</title>
+<title>Your first search · khfind</title>
 <meta name="description" content="Search a list, find words inside text, and search documents.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +21,7 @@
 <ol class="steps">
 <li id="list"><b>A list</b>
 <p>For names, products or places. Build the index once, then search it as often as you like.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { createKhmerSearch } from 'khfind';
 
 const index = createKhmerSearch(['ភ្នំពេញ', 'សៀមរាប', 'កំពង់ចាម']);
 
@@ -31,7 +31,7 @@ index.search('kompong cham')[0].item; // → 'កំពង់ចាម'</pre></d
 </li>
 <li id="text"><b>Text</b>
 <p>Each match gives its position in the original text, so you can highlight it.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, highlight } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, highlight } from 'khfind';
 
 const text = 'ខ្ញុំចង់ទៅភ្នំពេញនៅថ្ងៃស្អែក។';
 const matches = findMatches(text, 'pnom pen');
@@ -42,7 +42,7 @@ highlight(text, matches); // → 'ខ្ញុំចង់ទៅ&lt;mark&gt;ភ�
 </li>
 <li id="document"><b>A document</b>
 <p>Pass one string per page. Each hit says which page it is on, counting from 0, and gives the sentence around it.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { searchDocument } from 'khmer-fuzzy';
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { searchDocument } from 'khfind';
 
 const pages = ['ទំព័រទីមួយ។', 'ខ្ញុំទៅសៀមរាប។'];
 const [hit] = searchDocument(pages, 'siem reap');

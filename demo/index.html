@@ -6,10 +6,10 @@
     <title>Khmer text search</title>
     <meta
       name="claude:search"
-      content="Paste Khmer text from Facebook, Telegram, news sites or Word and search it by sound with the khmer-fuzzy library. Pasted text is cleaned automatically (invisible spaces, split vowels, misordered marks); type Khmer, Khmerglish or English to find every place a word appears, highlighted. Office files, e-books and web links also work. Clean light and dark search interface with grouped results and a page viewer."
+      content="Paste Khmer text from Facebook, Telegram, news sites or Word and search it by sound with the khfind library. Pasted text is cleaned automatically (invisible spaces, split vowels, misordered marks); type Khmer, Khmerglish or English to find every place a word appears, highlighted. Office files, e-books and web links also work. Clean light and dark search interface with grouped results and a page viewer."
     />
     <script>
-      try { const t = localStorage.getItem('khmer-fuzzy-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+      try { const t = localStorage.getItem('khfind-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
     </script>
     <link href="./fonts/kantumruy-pro.css" rel="stylesheet" />
     <style>
@@ -243,7 +243,7 @@
     <header>
       <div class="wrap bar">
         <a class="home" href="../showcase/">← Home</a>
-        <a class="brand" href="../showcase/">khmer-fuzzy <span>ស្វែងរកតាមសំឡេង</span></a>
+        <a class="brand" href="../showcase/">khfind <span>ស្វែងរកតាមសំឡេង</span></a>
         <nav aria-label="Sections">
           <a href="#search" data-tab="search">Search text</a>
           <a href="#how" data-tab="how">How it works</a>
@@ -254,7 +254,7 @@
             <svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8" /></svg>
             <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" /></svg>
           </button>
-  <a class="gh" href="https://github.com/MoriartyPuth/khmer-fuzzy" aria-label="Source code on GitHub" title="Source code on GitHub"><svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.130-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></a>
+  <a class="gh" href="https://github.com/MoriartyPuth/khfind" aria-label="Source code on GitHub" title="Source code on GitHub"><svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.130-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg></a>
         </div>
       </div>
     </header>
@@ -351,7 +351,7 @@
         </div>
         <div class="more">
           <h2>Use it in your own code</h2>
-          <pre style="background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 14px; margin: 10px 0 0"><code>import { searchDocuments, highlight } from 'khmer-fuzzy';
+          <pre style="background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 14px; margin: 10px 0 0"><code>import { searchDocuments, highlight } from 'khfind';
 
 const hits = searchDocuments(
   [{ name: 'report.docx', pages: reportText }, { name: 'News', pages: articleText }],
@@ -365,7 +365,7 @@ for (const hit of hits) {
     </main>
 
     <footer>
-      <div class="wrap">khmer-fuzzy is an open-source, zero-dependency TypeScript library for searching Khmer by sound. Files and pasted text stay in your browser; web links are fetched through this site's reader. <a href="https://github.com/MoriartyPuth/khmer-fuzzy">Source and docs on GitHub</a>, MIT licence.</div>
+      <div class="wrap">khfind is an open-source, zero-dependency TypeScript library for searching Khmer by sound. Files and pasted text stay in your browser; web links are fetched through this site's reader. <a href="https://github.com/MoriartyPuth/khfind">Source and docs on GitHub</a>, MIT licence.</div>
     </footer>
 
     <script type="module">
@@ -401,7 +401,7 @@ for (const hit of hits) {
         themeBtn.addEventListener('click', () => {
           const next = isDark() ? 'light' : 'dark';
           document.documentElement.dataset.theme = next;
-          try { localStorage.setItem('khmer-fuzzy-theme', next); } catch { /* private mode */ }
+          try { localStorage.setItem('khfind-theme', next); } catch { /* private mode */ }
           drawThemeButton();
         });
         systemDark.addEventListener('change', drawThemeButton);

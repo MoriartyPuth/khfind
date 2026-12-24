@@ -41,8 +41,8 @@ const TOOLS = [
   ['fuzzysort', 'fuzzysort, names in Latin letters', (q) => fuzzysort.go(q, pairs, { key: 'latin' }).map((r) => r.obj.name)],
   ['minisearch', 'MiniSearch, names in Latin letters', (q) => mini.search(q, { fuzzy: 0.4, prefix: true }).map((r) => names[r.id])],
   ['fuseLatin', 'Fuse.js, names in Latin letters', fuse(latin)],
-  ['sound', 'khmer-fuzzy, sound only', ours({ knownSpellings: false })],
-  ['ours', 'khmer-fuzzy', ours()],
+  ['sound', 'khfind, sound only', ours({ knownSpellings: false })],
+  ['ours', 'khfind', ours()],
 ];
 const answers = new Map([...wanted.keys()].map((q) => [q, {}]));
 const share = (n) => Number((100 * n / wanted.size).toFixed(1));

@@ -1,6 +1,6 @@
 // The interactive parts of this page. The results of the other tools come from data.js;
-// the search box runs khmer-fuzzy here.
-import { createKhmerSearch, highlight } from '../../demo/khmer-fuzzy.js';
+// the search box runs khfind here.
+import { createKhmerSearch, highlight } from '../../demo/khfind.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -29,7 +29,7 @@ function show(i) {
   const list = found => found.length ? found.map(x => `<li class="${x === e.want ? 'yes' : ''}" lang="km">${esc(x)}</li>`).join('') : '<li class="none">nothing</li>';
   $('compared').innerHTML = `<p class="target">Looking for <b lang="km">${e.want}</b></p>
     <div class="twins"><div class="twin"><small>letter by letter</small><code>${e.latin}</code><ol>${list(e.fuse)}</ol><em>Fuse.js</em></div>
-    <div class="twin"><small>by sound</small><code>${e.sound}</code><ol>${list(e.ours)}</ol><em>khmer-fuzzy</em></div></div>`;
+    <div class="twin"><small>by sound</small><code>${e.sound}</code><ol>${list(e.ours)}</ol><em>khfind</em></div></div>`;
 }
 [...$('names').children].forEach((b, i) => b.addEventListener('click', () => show(i)));
 show(0);

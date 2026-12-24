@@ -1,4 +1,4 @@
-name = "khmer-fuzzy-reader"
+name = "khfind-reader"
 main = "src/index.js"
 compatibility_date = "2025-11-01"
 

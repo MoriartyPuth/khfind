@@ -1,6 +1,6 @@
 // Builds the public site into site/: the showcase pages (showcase/) with the demo at demo/.
 // Run `npm run build` first. Set READER_PROXY_URL to the deployed Cloudflare Worker
-// (e.g. https://khmer-fuzzy-reader.<you>.workers.dev) so web-link import works online.
+// (e.g. https://khfind-reader.<you>.workers.dev) so web-link import works online.
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,8 +27,8 @@ mkdirSync(out, { recursive: true });
 
 let html = readFileSync(join(root, 'demo', 'index.html'), 'utf8');
 const swaps = [
-  ["from '../dist/index.js'", "from './khmer-fuzzy.js'"],
-  ["const LIBRARY = '../dist/index.js'", "const LIBRARY = './khmer-fuzzy.js'"],
+  ["from '../dist/index.js'", "from './khfind.js'"],
+  ["const LIBRARY = '../dist/index.js'", "const LIBRARY = './khfind.js'"],
   ['href="../showcase/', 'href="../'],
 ];
 if (proxy) swaps.push(["const READER_PROXY = 'http://127.0.0.1:8787';", `const READER_PROXY = '${proxy}';`]);
@@ -40,7 +40,7 @@ for (const [from, to] of swaps) {
   html = html.split(from).join(to);
 }
 writeFileSync(join(out, 'index.html'), html);
-cpSync(lib, join(out, 'khmer-fuzzy.js'));
+cpSync(lib, join(out, 'khfind.js'));
 cpSync(join(root, 'demo', 'readers.js'), join(out, 'readers.js'));
 for (const folder of ['vendor', 'fonts']) cpSync(join(root, 'demo', folder), join(out, folder), { recursive: true });
 writeFileSync(join(site, '.nojekyll'), '');

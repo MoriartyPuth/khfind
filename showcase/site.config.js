@@ -1,11 +1,11 @@
 // Everything the shell needs to know about this project. Page text lives in the HTML files.
 window.SITE = {
-  name: 'khmer-fuzzy',
+  name: 'khfind',
   native: 'ស្វែងរកតាមសំឡេង', // "search by sound"
   nativeLang: 'km',
-  github: 'https://github.com/MoriartyPuth/khmer-fuzzy',
-  npm: 'https://www.npmjs.com/package/khmer-fuzzy',
-  install: 'npm install khmer-fuzzy',
+  github: 'https://github.com/MoriartyPuth/khfind',
+  npm: 'https://www.npmjs.com/package/khfind',
+  install: 'npm install khfind',
 
   // Accent colour for light and dark mode, and the text colour that sits on top of it. Same crimson as khpdf and Neam.
   accent: { light: '#b3192d', onLight: '#ffffff', dark: '#ff6b7d', onDark: '#1a0b0e' },

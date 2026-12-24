@@ -21,7 +21,7 @@ for (const title of ARTICLES) {
   const file = join(cache, `${title}.txt`);
   if (!existsSync(file)) {
     const url = `https://km.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&titles=${encodeURIComponent(title)}`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'khmer-fuzzy-eval/1.0 (https://github.com/MoriartyPuth/khmer-fuzzy)' } });
+    const res = await fetch(url, { headers: { 'User-Agent': 'khfind-eval/1.0 (https://github.com/MoriartyPuth/khfind)' } });
     if (!res.ok) throw new Error(`Could not download ${title}: ${res.status}`);
     const page = Object.values((await res.json()).query.pages)[0];
     writeFileSync(file, page.extract ?? '');

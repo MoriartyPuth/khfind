@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How it works · khmer-fuzzy</title>
+<title>How it works · khfind</title>
 <meta name="description" content="The steps from a typed word to a match in Khmer text.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,8 +28,8 @@
 <li id="sound"><b>Turn it into sounds</b>
 <p>Khmer consonants belong to two groups, called series. The group decides how the vowel after it is read, so the same vowel sign has two sounds:</p>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Written</th><th>Group</th><th>Read as</th></tr></thead><tbody><tr><td><span class="kh" lang="km">កា</span></td><td>first</td><td>ka</td></tr><tr><td><span class="kh" lang="km">គា</span></td><td>second</td><td>kea</td></tr><tr><td><span class="kh" lang="km">កោះ</span></td><td>first</td><td>koh</td></tr><tr><td><span class="kh" lang="km">គោ</span></td><td>second</td><td>ko</td></tr></tbody></table></div>
-<p>khmer-fuzzy applies these rules, along with those for subscripts, final consonants and marks that switch the group. A letter-by-letter conversion can't. For <span class="kh" lang="km">ពោធិ៍សាត់</span>, the province of Pursat, one gives <code>paothesata</code> and khmer-fuzzy gives <code>posat</code>.</p>
-<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic } from 'khmer-fuzzy';
+<p>khfind applies these rules, along with those for subscripts, final consonants and marks that switch the group. A letter-by-letter conversion can't. For <span class="kh" lang="km">ពោធិ៍សាត់</span>, the province of Pursat, one gives <code>paothesata</code> and khfind gives <code>posat</code>.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic } from 'khfind';
 
 toPhonetic('កា'); // → 'ka'
 toPhonetic('គា'); // → 'kea'

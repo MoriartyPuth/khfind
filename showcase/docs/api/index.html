@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reference · khmer-fuzzy</title>
-<meta name="description" content="Every function and option in khmer-fuzzy.">
+<title>Reference · khfind</title>
+<meta name="description" content="Every function and option in khfind.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
@@ -19,8 +19,8 @@
 <h1>Reference</h1>
 <p class="lead">Every function and option. The same notes appear in your editor through the TypeScript types.</p>
 <h2 id="parts">Parts</h2>
-<p>Everything is exported from <code>khmer-fuzzy</code>. To load less code, import from one part.</p>
-<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Import from</th><th>What it holds</th></tr></thead><tbody><tr><td><code>khmer-fuzzy/search</code></td><td><code>createKhmerSearch</code>, <code>toPhonetic</code>, <code>toSkeleton</code>, <code>parseKhmerSyllables</code></td></tr><tr><td><code>khmer-fuzzy/match</code></td><td><code>findMatches</code>, <code>highlight</code></td></tr><tr><td><code>khmer-fuzzy/document</code></td><td><code>searchDocument</code>, <code>searchDocuments</code>, <code>checkExtractedKhmer</code></td></tr><tr><td><code>khmer-fuzzy/normalizer</code></td><td><code>normalizeKhmer</code>, <code>normalizeKhmerWithReport</code>, <code>khmerRatio</code>, <code>isKhmer</code></td></tr><tr><td><code>khmer-fuzzy/syllables</code></td><td><code>splitClusters</code></td></tr><tr><td><code>khmer-fuzzy/numbers</code></td><td><code>numberToWords</code>, <code>formatRiel</code>, <code>toKhmerDigits</code>, <code>toArabicDigits</code></td></tr><tr><td><code>khmer-fuzzy/calendar</code></td><td><code>formatKhmerDate</code></td></tr><tr><td><code>khmer-fuzzy/pipeline</code></td><td><code>KhmerPipeline</code></td></tr></tbody></table></div>
+<p>Everything is exported from <code>khfind</code>. To load less code, import from one part.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Import from</th><th>What it holds</th></tr></thead><tbody><tr><td><code>khfind/search</code></td><td><code>createKhmerSearch</code>, <code>toPhonetic</code>, <code>toSkeleton</code>, <code>parseKhmerSyllables</code></td></tr><tr><td><code>khfind/match</code></td><td><code>findMatches</code>, <code>highlight</code></td></tr><tr><td><code>khfind/document</code></td><td><code>searchDocument</code>, <code>searchDocuments</code>, <code>checkExtractedKhmer</code></td></tr><tr><td><code>khfind/normalizer</code></td><td><code>normalizeKhmer</code>, <code>normalizeKhmerWithReport</code>, <code>khmerRatio</code>, <code>isKhmer</code></td></tr><tr><td><code>khfind/syllables</code></td><td><code>splitClusters</code></td></tr><tr><td><code>khfind/numbers</code></td><td><code>numberToWords</code>, <code>formatRiel</code>, <code>toKhmerDigits</code>, <code>toArabicDigits</code></td></tr><tr><td><code>khfind/calendar</code></td><td><code>formatKhmerDate</code></td></tr><tr><td><code>khfind/pipeline</code></td><td><code>KhmerPipeline</code></td></tr></tbody></table></div>
 <h2 id="createKhmerSearch">createKhmerSearch(items, options)</h2>
 <p>Builds an index over a list of strings or objects. <a href="../lists/">Guide</a>.</p>
 <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>keys</code></td><td></td><td>Fields to search. A name, or <code>{ name, weight }</code>. Leave out for a list of strings.</td></tr><tr><td><code>threshold</code></td><td><code>0.45</code></td><td>Highest score to accept, from 0 to 1.</td></tr><tr><td><code>limit</code></td><td><code>50</code></td><td>Most results to return.</td></tr><tr><td><code>knownSpellings</code></td><td></td><td>Your own spellings, or <code>false</code> for none. <a href="../names/">Guide</a>.</td></tr><tr><td><code>builtInSpellings</code></td><td><code>true</code></td><td>Use the built-in table.</td></tr></tbody></table></div>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>800 place names, five ways to search · khmer-fuzzy</title>
+<title>800 place names, five ways to search · khfind</title>
 <meta name="description" content="How well popular search tools find Cambodian place names typed in Latin letters, compared with searching by sound.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -59,7 +59,7 @@
 
 <section id="one">
   <h2>One name at a time</h2>
-  <p>See what each approach had to work with. The first eight go well for khmer-fuzzy. The last three don't.</p>
+  <p>See what each approach had to work with. The first eight go well for khfind. The last three don't.</p>
   <div class="viz">
     <div class="tries" id="names" style="margin:0 0 14px" role="group" aria-label="Name typed"></div>
     <div id="compared"></div>
@@ -76,11 +76,11 @@
     <li><b>Some vowels aren't written.</b> <span class="kh" lang="km">កំពង់</span> has no sign for the <i>o</i> in <i>pong</i>.</li>
     <li><b>Some letters are silent.</b> The mark in <span class="kh" lang="km">ធិ៍</span> means the syllable isn't read at all.</li>
   </ul>
-  <p>khmer-fuzzy knows these rules. <a href="../../docs/how-it-works/">How it works</a> explains the steps.</p>
+  <p>khfind knows these rules. <a href="../../docs/how-it-works/">How it works</a> explains the steps.</p>
 </section>
 
 <section id="wrong">
-  <h2>What khmer-fuzzy gets wrong</h2>
+  <h2>What khfind gets wrong</h2>
   <p>44 of the 801 didn't get the right name first. The main reasons:</p>
   <ul>
     <li><b>Numbers.</b> <i>Boeng Keng Kang Pir</i> is written <span class="kh" lang="km">បឹងកេងកងទី២</span>, with a digit. The search doesn't know that <i>pir</i> is 2.</li>
@@ -88,7 +88,7 @@
     <li><b>Very short names.</b> For <code>chak</code> or <code>kak</code>, several real names sound nearly the same.</li>
     <li><b>Labels that don't match.</b> A few names in the data are simply different places, or older names. No search could get those.</li>
   </ul>
-  <p>The two tools miss different names. khmer-fuzzy got 83 right that Fuse.js missed, and Fuse.js got 16 right that khmer-fuzzy missed. There is still something to learn from it.</p>
+  <p>The two tools miss different names. khfind got 83 right that Fuse.js missed, and Fuse.js got 16 right that khfind missed. There is still something to learn from it.</p>
 </section>
 
 <section id="method">
@@ -96,7 +96,7 @@
   <details class="tech"><summary>Names, tools and limits</summary><div class="in">
     <p><b>Names.</b> Khmer and English labels of 943 provinces, districts and communes from Wikidata (public domain, CC0), fetched on 24 December 2026. Words such as “District” and <span class="kh" lang="km">ស្រុក</span> were removed from both. That left 801 Latin spellings for 795 Khmer names. When a spelling belongs to several places, any of them counts as right.</p>
     <p><b>Tools.</b> Fuse.js 7.5.0, fuzzysort 4.1.0 and MiniSearch 7.3.0, with any-ascii 0.3.3 for the conversion. Fuse.js and fuzzysort ran with their default settings. MiniSearch ran with fuzzy matching (0.4) and prefix search on. Better settings may exist.</p>
-    <p><b>Fairness.</b> None of the names were used to tune khmer-fuzzy. A few large ones, such as the provinces, are in its table of known names, so “sound only” is the fairer number. These tools were not made for Khmer. fuzzysort, for one, needs every typed letter to appear in order.</p>
+    <p><b>Fairness.</b> None of the names were used to tune khfind. A few large ones, such as the provinces, are in its table of known names, so “sound only” is the fairer number. These tools were not made for Khmer. fuzzysort, for one, needs every typed letter to appear in order.</p>
     <p><b>Limits.</b> Official spellings are neater than what people type in a hurry. This page doesn't measure that.</p>
     <div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm install --no-save fuse.js@7.5.0 fuzzysort@4.1.0 minisearch@7.3.0 any-ascii@0.3.3
 npm run build
