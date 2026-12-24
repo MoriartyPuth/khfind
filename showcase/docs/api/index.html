@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · khmer-fuzzy</title>
+<meta name="description" content="Every function and option in khmer-fuzzy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/api/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Reference</h1>
+<p class="lead">Every function and option. The same notes appear in your editor through the TypeScript types.</p>
+<h2 id="parts">Parts</h2>
+<p>Everything is exported from <code>khmer-fuzzy</code>. To load less code, import from one part.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Import from</th><th>What it holds</th></tr></thead><tbody><tr><td><code>khmer-fuzzy/search</code></td><td><code>createKhmerSearch</code>, <code>toPhonetic</code>, <code>toSkeleton</code>, <code>parseKhmerSyllables</code></td></tr><tr><td><code>khmer-fuzzy/match</code></td><td><code>findMatches</code>, <code>highlight</code></td></tr><tr><td><code>khmer-fuzzy/document</code></td><td><code>searchDocument</code>, <code>searchDocuments</code>, <code>checkExtractedKhmer</code></td></tr><tr><td><code>khmer-fuzzy/normalizer</code></td><td><code>normalizeKhmer</code>, <code>normalizeKhmerWithReport</code>, <code>khmerRatio</code>, <code>isKhmer</code></td></tr><tr><td><code>khmer-fuzzy/syllables</code></td><td><code>splitClusters</code></td></tr><tr><td><code>khmer-fuzzy/numbers</code></td><td><code>numberToWords</code>, <code>formatRiel</code>, <code>toKhmerDigits</code>, <code>toArabicDigits</code></td></tr><tr><td><code>khmer-fuzzy/calendar</code></td><td><code>formatKhmerDate</code></td></tr><tr><td><code>khmer-fuzzy/pipeline</code></td><td><code>KhmerPipeline</code></td></tr></tbody></table></div>
+<h2 id="createKhmerSearch">createKhmerSearch(items, options)</h2>
+<p>Builds an index over a list of strings or objects. <a href="../lists/">Guide</a>.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>keys</code></td><td></td><td>Fields to search. A name, or <code>{ name, weight }</code>. Leave out for a list of strings.</td></tr><tr><td><code>threshold</code></td><td><code>0.45</code></td><td>Highest score to accept, from 0 to 1.</td></tr><tr><td><code>limit</code></td><td><code>50</code></td><td>Most results to return.</td></tr><tr><td><code>knownSpellings</code></td><td></td><td>Your own spellings, or <code>false</code> for none. <a href="../names/">Guide</a>.</td></tr><tr><td><code>builtInSpellings</code></td><td><code>true</code></td><td>Use the built-in table.</td></tr></tbody></table></div>
+<p>The index has <code>search(query, { threshold, limit })</code>, <code>add(item)</code>, <code>addAll(items)</code>, <code>remove(test)</code> and <code>size()</code>. Each result has:</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Field</th><th>What it is</th></tr></thead><tbody><tr><td><code>item</code></td><td>Your item</td></tr><tr><td><code>score</code></td><td>0 is exact, higher is looser</td></tr><tr><td><code>ranges</code></td><td>Where the match is, for <code>highlight</code>. Empty when the whole field matched rather than one place in it</td></tr><tr><td><code>matchedField</code></td><td>The field that matched best</td></tr><tr><td><code>refIndex</code></td><td>The position in your list</td></tr></tbody></table></div>
+<h2 id="findMatches">findMatches(text, query, options)</h2>
+<p>Returns <code>{ start, end, score, text }</code> for every match, in order. A match never crosses the end of a sentence. <a href="../text/">Guide</a>.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>threshold</code></td><td><code>0.12</code></td><td>Highest score to accept.</td></tr><tr><td><code>limit</code></td><td>none</td><td>Most matches to return.</td></tr><tr><td><code>knownSpellings</code>, <code>builtInSpellings</code></td><td></td><td>As above.</td></tr></tbody></table></div>
+<h2 id="highlight">highlight(text, ranges, options)</h2>
+<p>Puts markers around ranges. Ranges that overlap are joined.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>open</code>, <code>close</code></td><td><code>&lt;mark&gt;</code>, <code>&lt;/mark&gt;</code></td><td>The markers.</td></tr><tr><td><code>escapeHtml</code></td><td><code>true</code></td><td>Make the rest of the text safe to use as HTML.</td></tr></tbody></table></div>
+<h2 id="searchDocument">searchDocument(pages, query, options)</h2>
+<p>Searches one string, or one per page. Hits are matches with <code>page</code> and <code>passage</code> added. <a href="../documents/">Guide</a>.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>threshold</code></td><td><code>0.12</code></td><td>Highest score to accept.</td></tr><tr><td><code>limit</code></td><td><code>200</code></td><td>Most hits to return.</td></tr><tr><td><code>maxPassageLength</code></td><td><code>240</code></td><td>Longest passage, in characters.</td></tr><tr><td><code>sort</code></td><td><code>'position'</code></td><td><code>'score'</code> puts the closest first.</td></tr><tr><td><code>knownSpellings</code>, <code>builtInSpellings</code></td><td></td><td>As above.</td></tr></tbody></table></div>
+<h2 id="searchDocuments">searchDocuments(documents, query, options)</h2>
+<p>Searches several objects that each have <code>pages</code>. Hits also carry <code>document</code> and <code>documentIndex</code>. It takes the options above, plus <code>limitPerDocument</code> (200), and <code>limit</code> is 1,000 overall.</p>
+<h2 id="checkExtractedKhmer">checkExtractedKhmer(text)</h2>
+<p>Returns <code>'khmer'</code>, <code>'no-khmer'</code>, or <code>'suspect'</code> when the text looks damaged.</p>
+<h2 id="normalizeKhmer">normalizeKhmer(text, options)</h2>
+<p>Cleans up Khmer text. <code>normalizeKhmerWithReport</code> does the same and also counts what it fixed.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>keepZeroWidth</code></td><td><code>false</code></td><td>Keep invisible spaces and joiners.</td></tr><tr><td><code>collapseWhitespace</code></td><td><code>false</code></td><td>Turn runs of spaces into one, and trim the ends.</td></tr></tbody></table></div>
+<h2 id="sounds">toPhonetic, toSkeleton, parseKhmerSyllables</h2>
+<p>The sounds of a text, its consonants only, and its syllables with their parts. For comparing words, not for display.</p>
+<h2 id="splitClusters">splitClusters(text, options)</h2>
+<p>Splits text into letter clusters. Pass <code>includeWhitespace: false</code> to drop spaces.</p>
+<h2 id="detect">isKhmer(text, threshold), khmerRatio(text)</h2>
+<p>Whether a text is mostly Khmer (by default, at least half), and the share from 0 to 1.</p>
+<h2 id="numbers">Numbers</h2>
+<p><code>numberToWords(n)</code>, <code>toKhmerDigits(n)</code>, <code>toArabicDigits(text)</code> and <code>formatRiel(amount, options)</code>:</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>khmerDigits</code></td><td><code>false</code></td><td>Use ០ to ៩.</td></tr><tr><td><code>symbol</code></td><td><code>'symbol'</code></td><td><code>'word'</code> for រៀល, <code>'code'</code> for KHR, or <code>'none'</code>.</td></tr><tr><td><code>symbolPosition</code></td><td><code>'after'</code></td><td>Or <code>'before'</code>.</td></tr><tr><td><code>decimals</code></td><td><code>0</code></td><td>From 0 to 2.</td></tr></tbody></table></div>
+<h2 id="formatKhmerDate">formatKhmerDate(date, options)</h2>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>format</code></td><td><code>'long'</code></td><td>Or <code>'short'</code>.</td></tr><tr><td><code>weekday</code></td><td><code>false</code></td><td>Start with the day of the week.</td></tr><tr><td><code>khmerDigits</code></td><td><code>true</code></td><td>Use ០ to ៩.</td></tr><tr><td><code>timeZone</code></td><td><code>'local'</code></td><td>Or <code>'utc'</code>. A date with no time keeps its day in every time zone.</td></tr></tbody></table></div>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

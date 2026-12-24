@@ -1,0 +1,41 @@
+/* The live search box on the home page and in the case studies. */
+.live{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.live label{display:block;font:12px var(--mono);color:var(--muted)}
+.live input[type=search],.live textarea{display:block;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--ink);padding:9px 12px}
+.live input[type=search]{font:500 16px/1.6 var(--mono),var(--khmer)}
+.live textarea{font:17px/1.9 var(--khmer);resize:vertical}
+.live input:focus-visible,.live textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.live .in{display:grid;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.live .switch{display:flex;align-items:center;gap:8px;font:14px var(--sans);color:var(--ink);cursor:pointer}
+.live .switch input{accent-color:var(--accent);width:16px;height:16px}
+.live .words{display:flex;flex-wrap:wrap;gap:6px}
+.live .words button{padding:3px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--muted);font:13px/1.7 var(--sans);cursor:pointer}
+.live .words b{font:500 13px var(--mono);color:var(--ink)}
+.live .words button:hover{border-color:var(--muted)}
+.live .words button[aria-pressed="true"]{border-color:var(--accent)}
+.live .words button[aria-pressed="true"] b{color:var(--accent)}
+.live .out{padding:14px 18px 16px}
+.live .shown{margin:0 0 10px;font:18px/2.1 var(--khmer);overflow-wrap:anywhere;white-space:pre-wrap;max-height:320px;overflow:auto}
+.live mark{border-radius:4px;padding:1px 3px;color:inherit;background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 -2px 0 var(--accent)}
+.live .count{margin:0;font:13px/1.8 var(--mono);color:var(--muted)}
+.live .count .kh{font-size:15px;color:var(--ink)}
+
+/* before and after bars, and the two ways to cut a word */
+.cmp{display:grid;gap:16px}
+.cmp-row>span{display:block;font-size:14px;margin-bottom:4px}
+.cmp-bars{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:4px 10px;align-items:center}
+.cmp-bars i,.cmp-key i{display:block;height:12px;border-radius:3px;background:var(--faint)}
+.cmp-bars i.us,.cmp-key i.us{background:var(--accent)}
+.cmp-bars b{font:500 13px var(--mono);text-align:right}
+.cmp-key{display:flex;align-items:center;gap:6px;margin:14px 0 0;font-size:13px;color:var(--muted)}
+.cmp-key i{width:14px}
+.cmp-key i.us{margin-left:12px}
+.cuts{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden;margin:0 0 18px}
+.cut{padding:10px 14px}
+.cut+.cut{border-left:1px solid var(--line)}
+.cut small{display:block;font:12px var(--mono);color:var(--muted)}
+.cut p{display:flex;gap:6px;margin:4px 0!important;font:20px/1.9 var(--khmer);color:var(--muted)}
+.cut.good p{color:var(--ink)}
+.cut p span{padding:0 8px;border-radius:4px;background:var(--surface-2)}
+.cut em{font-style:normal;font-size:14px;color:var(--muted)}
+@media (max-width:560px){.cuts{grid-template-columns:1fr}.cut+.cut{border-left:0;border-top:1px solid var(--line)}}

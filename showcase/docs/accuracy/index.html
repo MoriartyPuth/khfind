@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accuracy · khmer-fuzzy</title>
+<meta name="description" content="How often khmer-fuzzy is right, and how that was measured.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/accuracy/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Accuracy</h1>
+<p class="lead">Three measurements, from the fairest to the most flattering.</p>
+<h2 id="places">Place names nobody tuned for</h2>
+<p>801 official Latin spellings of Cambodia's provinces, districts and communes, searched in a list of 795 Khmer names. The spellings come from Wikidata, and none were used to build the search.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tool</th><th class="n">First result right</th><th class="n">Right one in the first 5</th></tr></thead><tbody><tr><td><b>khmer-fuzzy</b></td><td class="n">94.5%</td><td class="n">97.4%</td></tr><tr><td><b>khmer-fuzzy, sound only</b></td><td class="n">94.4%</td><td class="n">97.3%</td></tr><tr><td><b>Fuse.js, after converting the names to Latin letters</b></td><td class="n">86.0%</td><td class="n">95.9%</td></tr><tr><td><b>Fuse.js as it comes</b></td><td class="n">0%</td><td class="n">0%</td></tr></tbody></table></div>
+<p>The <a href="../../case-studies/place-names/">case study</a> compares more tools, and shows which names go wrong.</p>
+<h2 id="lists">Casual spellings in a list</h2>
+<p>133 queries over a mixed list of 100 places, foods, shops and everyday words. The best result is right 99% of the time, and about 95% of all results are correct.</p>
+<h2 id="text">Words inside articles</h2>
+<p>49 queries over five Khmer Wikipedia articles, about 170,000 characters.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Setting</th><th class="n">Expected words found</th><th class="n">Results correct</th></tr></thead><tbody><tr><td><b>Default</b></td><td class="n">99.9%</td><td class="n">96.2%</td></tr><tr><td><b>Sound only, no known spellings</b></td><td class="n">89.4%</td><td class="n">94.0%</td></tr></tbody></table></div>
+<div class="note"><b>Read the last two with care.</b> The queries were picked while building the search, and some of them were used to tune it. People will type things nobody planned for, so expect real use to be somewhat lower. The place names are the better guide.</div>
+<h2 id="run">Measure it yourself</h2>
+<p>The articles are downloaded the first time you run a test on them.</p>
+<div class="code"><div class="bar"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre data-lang="bash">npm run eval
+npm run eval:list</pre></div>
+<p>The scripts for the place names and the other case study are in <a href="https://github.com/MoriartyPuth/khmer-fuzzy/tree/main/scripts/studies"><code>scripts/studies</code></a>.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

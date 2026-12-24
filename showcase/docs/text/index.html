@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search inside text · khmer-fuzzy</title>
+<meta name="description" content="Find and highlight words in Khmer text, with exact positions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/text/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Search inside text</h1>
+<p class="lead"><code>findMatches</code> finds every place that sounds like the query, in a sentence or a whole article.</p>
+<h2 id="positions">Positions you can use</h2>
+<p><code>start</code> and <code>end</code> always point into the text you passed in, even when it holds invisible characters or marks in an unusual order. <code>text.slice(start, end)</code> gives the match.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches } from 'khmer-fuzzy';
+
+const text = 'ពិធីនឹងធ្វើនៅខែមករា នៅខេត្តសៀមរាប។';
+const [match] = findMatches(text, 'makara');
+
+match.text; // → 'មករា'
+text.slice(match.start, match.end); // → 'មករា'
+match.score; // → 0</pre></div>
+<h2 id="several">Several words at once</h2>
+<p>Commas, semicolons, bars and new lines separate queries. Results come back in the order they appear in the text. A comma inside a number, such as <code>1,500</code>, doesn't split it.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches } from 'khmer-fuzzy';
+
+const matches = findMatches('ពីភ្នំពេញទៅសៀមរាប ឬកំពត', 'kampot, phnom penh, siem reap');
+
+matches.map((m) =&gt; m.text).join(' '); // → 'ភ្នំពេញ សៀមរាប កំពត'</pre></div>
+<h2 id="highlight">Highlight</h2>
+<p><code>highlight</code> puts <code>&lt;mark&gt;</code> around the matches and escapes everything else, so text from strangers can't add its own HTML. You can change the markers:</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { findMatches, highlight } from 'khmer-fuzzy';
+
+const text = 'ទៅ&lt;b&gt;កំពត&lt;/b&gt;';
+const matches = findMatches(text, 'kampot');
+
+highlight(text, matches); // → 'ទៅ&amp;lt;b&amp;gt;&lt;mark&gt;កំពត&lt;/mark&gt;&amp;lt;/b&amp;gt;'
+highlight('ទៅកំពត', findMatches('ទៅកំពត', 'kampot'), { open: '**', close: '**', escapeHtml: false }); // → 'ទៅ**កំពត**'</pre></div>
+<h2 id="threshold">Looser or stricter</h2>
+<p><code>threshold</code> is the highest score to accept. The default is <code>0.12</code>. Long text is full of words that sound a little alike, so a small change matters: raise it in steps of about <code>0.03</code>.</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Threshold</th><th>Good for</th></tr></thead><tbody><tr><td><code>0.05</code></td><td>Close spellings only</td></tr><tr><td><code>0.12</code></td><td>The default</td></tr><tr><td><code>0.2</code></td><td>Rough guesses, with more wrong matches to skip over</td></tr></tbody></table></div>
+<h2 id="long">Long texts</h2>
+<p>The first search in a text prepares it, and later searches in the same text are much faster. In a web page, run searches in very long documents in a <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API">web worker</a> so typing stays smooth. The search tool on this site does.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

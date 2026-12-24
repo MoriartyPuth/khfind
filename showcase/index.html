@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>khmer-fuzzy: search Khmer by sound</title>
+<meta name="description" content="khmer-fuzzy finds Khmer words by how they sound. Type pnom pen, Phnom Penh or ភ្នំពេញ and find the same word, however it was spelled. Free, open source, and it runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&family=Schibsted+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./assets/site.css">
+<link rel="stylesheet" href="./assets/home.css">
+<link rel="stylesheet" href="./assets/live.css">
+<script src="./site.config.js"></script>
+<script src="./assets/boot.js"></script>
+</head>
+<body data-root="./" data-page="">
+<main>
+<section class="overview">
+  <div class="in">
+    <div class="intro">
+      <h1>Search Khmer <em>by sound</em> <span class="kh" lang="km" data-site="native"></span></h1>
+      <p class="lead">The same Khmer word gets typed many ways: in Khmer, in Latin letters, with a letter missing. Ordinary search needs the exact spelling. khmer-fuzzy compares how words sound, and shows where each one is in the text.</p>
+      <div class="heroacts">
+        <a class="ink" href="demo/">Try it with your text <span aria-hidden="true">→</span></a>
+        <a class="ghost" href="docs/">Read the docs</a>
+      </div>
+    </div>
+
+    <div class="figure" id="figure">
+      <div class="fig-head"><span class="fig-no" id="fig-no"></span><span class="fig-title" id="fig-title"></span><button class="fig-play" id="fig-play" type="button"></button></div>
+      <div class="fig-body" id="fig-body"></div>
+      <div class="fig-bar"><i id="fig-bar"></i></div>
+      <div class="fig-strip" role="tablist" aria-label="Examples" id="fig-tabs"></div>
+      <div class="fig-foot"><span>real output, sentences written for this page</span><span>default settings</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="home">
+  <section class="sec" id="try">
+    <h2>Try it here</h2>
+    <p class="sub">Change the word or paste your own Khmer. The search runs on this page, and your text is not sent anywhere. For Word files, slides, e-books and web links, open the <a href="demo/">full search tool</a>.</p>
+    <div class="live" data-query="takeo, prey veng" data-text="ប្រជាពលរដ្ឋជាច្រើនមកពីខេត្តកំពង់ចាម ព្រៃវែង និងតាកែវ បានធ្វើដំណើរមករាជធានីភ្នំពេញ។"><noscript>This example needs JavaScript.</noscript></div>
+  </section>
+
+  <section class="sec">
+    <h2>What it handles</h2>
+    <p class="sub">Three things make Khmer hard to search: no spaces between words, several ways to type a syllable, and no standard way to write it in Latin letters.</p>
+    <div class="grid">
+      <div class="cell"><div class="top"><h3>Khmer in Latin letters</h3><code>pnom pen</code></div><p>Typed the way people chat. <span class="kh" lang="km">ភ្នំពេញ</span> is found from <code>phnom penh</code>, <code>pnom pen</code> or the Khmer word itself.</p></div>
+      <div class="cell"><div class="top"><h3>Text without spaces</h3><code>findMatches</code></div><p>Finds <span class="kh" lang="km">មករា</span> inside <span class="kh" lang="km">ខែមករា</span>, and gives its exact position so you can highlight it.</p></div>
+      <div class="cell"><div class="top"><h3>Messy pasted text</h3><code>normalizeKhmer</code></div><p>Invisible spaces and vowels typed in two pieces, common in posts and messages, no longer hide a word.</p></div>
+      <div class="cell"><div class="top"><h3>Several words at once</h3><code>a, b, c</code></div><p>Put commas between words to look for all of them in one search.</p></div>
+      <div class="cell"><div class="top"><h3>Lists and documents</h3><code>createKhmerSearch</code></div><p>Search names, products and places, or whole documents with the page and sentence around each hit.</p></div>
+      <div class="cell"><div class="top"><h3>Runs anywhere</h3><code>0 dependencies</code></div><p>Written in TypeScript for the browser or a server, with nothing else to install alongside it.</p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Next steps</h2>
+    <ul class="nextlist">
+      <li><a href="docs/install/">Install</a> and <a href="docs/first-search/">your first search</a>: add it to your own app or website.</li>
+      <li><a href="docs/accuracy/">Accuracy</a> and <a href="docs/limitations/">limitations</a>: how often it is right, and where it is not.</li>
+      <li><a href="case-studies/look-alikes/">Two spellings that look the same</a>: why Ctrl+F can miss most of a word you can plainly see.</li>
+      <li><a href="case-studies/place-names/">800 place names, five ways to search</a>: khmer-fuzzy next to popular search tools.</li>
+    </ul>
+  </section>
+</div>
+</main>
+<script src="./assets/site.js"></script>
+<script src="./assets/overview.js"></script>
+<script src="./examples.js"></script>
+<script type="module" src="./assets/live.js"></script>
+</body>
+</html>

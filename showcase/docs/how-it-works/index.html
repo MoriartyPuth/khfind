@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · khmer-fuzzy</title>
+<meta name="description" content="The steps from a typed word to a match in Khmer text.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/live.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/how-it-works/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>How it works</h1>
+<p class="lead">Both the query and the text become sounds. Then the sounds are compared.</p>
+<p>It uses rules and a small table of names. There is no AI model, so the same search always gives the same answer, and it works offline.</p>
+<ol class="steps">
+<li id="clean"><b>Clean the text</b>
+<p>Copied Khmer often holds invisible spaces, or vowels typed as two separate characters. These are put right in a working copy. The copy remembers where every letter came from, so positions always point into your original text.</p>
+<p>Two letters that look the same underneath another, <span class="kh" lang="km">ដ</span> and <span class="kh" lang="km">ត</span>, count as one when spellings are compared. The <a href="../../case-studies/look-alikes/">first case study</a> shows why that matters.</p>
+</li>
+<li id="sound"><b>Turn it into sounds</b>
+<p>Khmer consonants belong to two groups, called series. The group decides how the vowel after it is read, so the same vowel sign has two sounds:</p>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Written</th><th>Group</th><th>Read as</th></tr></thead><tbody><tr><td><span class="kh" lang="km">កា</span></td><td>first</td><td>ka</td></tr><tr><td><span class="kh" lang="km">គា</span></td><td>second</td><td>kea</td></tr><tr><td><span class="kh" lang="km">កោះ</span></td><td>first</td><td>koh</td></tr><tr><td><span class="kh" lang="km">គោ</span></td><td>second</td><td>ko</td></tr></tbody></table></div>
+<p>khmer-fuzzy applies these rules, along with those for subscripts, final consonants and marks that switch the group. A letter-by-letter conversion can't. For <span class="kh" lang="km">ពោធិ៍សាត់</span>, the province of Pursat, one gives <code>paothesata</code> and khmer-fuzzy gives <code>posat</code>.</p>
+<div class="code"><div class="bar"><span>JavaScript</span><button class="copy" type="button">Copy</button></div><pre data-lang="js">import { toPhonetic } from 'khmer-fuzzy';
+
+toPhonetic('កា'); // → 'ka'
+toPhonetic('គា'); // → 'kea'
+toPhonetic('ពោធិ៍សាត់'); // → 'posat'</pre></div>
+<p>A query in Latin letters gets a clean-up too, for the ways Cambodians tend to type: <i>ph</i> or <i>p</i>, <i>ou</i> or <i>u</i>, a doubled letter or a missing one.</p>
+</li>
+<li id="starts"><b>Try every place a word could start</b>
+<p>Nothing marks where a Khmer word begins. Take <span class="kh" lang="km">ខែមករា</span>, the month of January:</p>
+<div class="cuts">
+  <div class="cut bad"><small>one way to cut it</small><p lang="km"><span>ខែម</span><span>ករា</span></p><em>January is gone</em></div>
+  <div class="cut good"><small>the right way</small><p lang="km"><span>ខែ</span><span>មករា</span></p><em>month + January</em></div>
+</div>
+<p style="margin-top:16px">An early version cut the text once and looked only at those places, so one wrong cut hid a word. Now every letter cluster is tried as a possible start. A start that the usual cut wouldn't expect costs a little, so an expected one wins when both fit. In a test with 4,343 words, that raised the share found by sound from 93.8% to 98.7%.</p>
+<div class="live" data-query="makara" data-text="ពិធីបុណ្យនឹងធ្វើនៅថ្ងៃទី៧ ខែមករា ឆ្នាំ២០២៧ នៅខេត្តសៀមរាប។"><noscript>This example needs JavaScript.</noscript></div>
+</li>
+<li id="compare"><b>Compare and score</b>
+<p>The two strings of sounds are compared step by step. Sounds that people mix up cost little, such as <i>b</i> and <i>p</i>. Different sounds cost more. The total, measured against the length of the word, is the score. Anything above the threshold is dropped.</p>
+</li>
+<li id="known"><b>Check known spellings</b>
+<p>If the query is in the table of <a href="../names/">known spellings</a>, that spelling is searched for too and ranked first.</p>
+</li>
+</ol>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+<script type="module" src="../../assets/live.js"></script>
+</body>
+</html>

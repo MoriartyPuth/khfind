@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limitations · khmer-fuzzy</title>
+<meta name="description" content="Where khmer-fuzzy gets it wrong, and what to do about it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/live.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/limitations/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Limitations</h1>
+<p class="lead">Where it gets things wrong, and what you can do about it.</p>
+<h2 id="try">See for yourself</h2>
+<p>This sentence says that people in Kampot province work hard at hospital number 2. Pick a word and watch what the search does with it.</p>
+<div class="live" data-query="khet" data-tries="khet: one right, one wrong|pir: misses ២|2: finds it|hospital: no translation" data-text="ប្រជាជននៅខេត្តកំពតខិតខំធ្វើការនៅមន្ទីរពេទ្យទី២។"><noscript>This example needs JavaScript.</noscript></div>
+<h2 id="too-much">It can find too much</h2>
+<div class="tbl-wrap"><table class="tbl limits"><thead><tr><th>Where</th><th>What happens</th><th>What to do</th></tr></thead><tbody><tr><td><b id="same">Words that sound the same</b></td><td>Sound can't tell them apart. <code>khet</code> can match <span class="kh" lang="km">ខិត</span> (to strive) as well as <span class="kh" lang="km">ខេត្ត</span> (province).</td><td>Known spellings rank the usual one first, and the other stays in the results.</td></tr><tr><td><b id="short">Very short words</b></td><td>A query of two or three letters matches a lot by chance.</td><td>Add another word, or lower the threshold.</td></tr><tr><td><b id="unrelated">Unrelated words</b></td><td>A list search may return something for a word that isn't there. In a test of 36 unrelated words, 4 got a result.</td><td>Check the score, or lower the threshold, if a wrong answer is worse than none.</td></tr></tbody></table></div>
+<h2 id="too-little">It can miss a word</h2>
+<div class="tbl-wrap"><table class="tbl limits"><thead><tr><th>Where</th><th>What happens</th><th>What to do</th></tr></thead><tbody><tr><td><b id="far">Names not spelled the way they sound</b></td><td>Old spellings and foreign names can be far from their sound.</td><td><a href="../names/#own">Add them</a> as known spellings.</td></tr><tr><td><b id="numbers">Numbers in names</b></td><td><code>pir</code> (two) doesn't find <span class="kh" lang="km">ទី២</span>.</td><td>Type the digit instead.</td></tr><tr><td><b id="long-names">Two-part names in a list</b></td><td>When many names share their first word, the second word sometimes counts for too little. In the place name test, <code>preaek tnoat</code> put other names starting with <span class="kh" lang="km">ព្រែក</span> above <span class="kh" lang="km">ព្រែកត្នោត</span>.</td><td>Show the first few results, not only the best one.</td></tr><tr><td><b id="damaged">Damaged text</b></td><td>Khmer from a PDF, or typed in an old font such as Limon, may only look right on screen.</td><td><a href="../documents/#damaged">Check it</a> first, and try <a href="https://khpdf.puthcambo.dev">khpdf</a> for PDFs.</td></tr></tbody></table></div>
+<h2 id="meaning">It doesn't know meanings</h2>
+<div class="note"><b>Sound only.</b> There is no translation and there are no synonyms. <code>hospital</code> won't find <span class="kh" lang="km">មន្ទីរពេទ្យ</span>.</div>
+<p>Found something else? See <a href="../troubleshooting/">Troubleshooting</a>.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+<script type="module" src="../../assets/live.js"></script>
+</body>
+</html>

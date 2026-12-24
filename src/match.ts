@@ -17,7 +17,7 @@ import {
   type PreparedQuery,
 } from './scoring.js';
 import { knownSpellingsFor, type KhmerKnownSpellings } from './spellings.js';
-import { normalizeWithMap } from './textmap.js';
+import { normalizeWithMap, sameLook } from './textmap.js';
 
 /** A span of the original text: `text.slice(start, end)`. */
 export interface KhmerTextRange {
@@ -361,6 +361,7 @@ function toOriginal(original: string, map: number[], c: Candidate): KhmerTextMat
 }
 
 interface PreparedText {
+  /** The cleaned text, for comparing spellings (see `sameLook`). */
   norm: string;
   map: number[];
   units: Unit[];
@@ -383,7 +384,7 @@ function prepareText(original: string): PreparedText {
     return hit;
   }
   const { text: norm, map } = normalizeWithMap(original);
-  const prepared = { norm, map, units: buildUnits(norm) };
+  const prepared = { norm: sameLook(norm), map, units: buildUnits(norm) };
   preparedTexts.set(original, prepared);
   preparedChars += original.length;
   while (preparedTexts.size > 1 && (preparedTexts.size > PREPARED_CACHE_SIZE || preparedChars > PREPARED_CACHE_CHARS)) {

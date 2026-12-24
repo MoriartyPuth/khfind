@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The search tool · khmer-fuzzy</title>
+<meta name="description" content="Search your own Khmer files, articles and pasted text in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+</head>
+<body data-root="../../" data-page="docs/search-tool/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>The search tool</h1>
+<p class="lead">Search your own files, a news article or pasted text. It runs in your browser, with nothing to install.</p>
+<div class="btns" style="margin-bottom:18px"><a class="btn primary" href="../../demo/">Open the search tool</a></div>
+<p>Add something, and its text opens on the same page with a search bar above it.</p>
+<h2 id="add">Add something to search</h2>
+<ul>
+<li><b>Paste text:</b> paste from Facebook, Telegram, a website or anywhere else. Invisible spaces and marks in the wrong order are fixed, and the tool says how many.</li>
+<li><b>Files:</b> choose one or more, or drop them on the page.</li>
+<li><b>Web link:</b> paste the address of an article. It opens as clean text, without pictures, menus or ads.</li>
+</ul>
+<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kind</th><th>Files</th></tr></thead><tbody><tr><td><b>Documents</b></td><td>Word <code>.docx</code>, LibreOffice <code>.odt</code>, <code>.rtf</code>, plain text</td></tr><tr><td><b>Slides</b></td><td>PowerPoint <code>.pptx</code>, LibreOffice <code>.odp</code></td></tr><tr><td><b>Sheets</b></td><td>Excel <code>.xlsx</code>, LibreOffice <code>.ods</code></td></tr><tr><td><b>Others</b></td><td>E-books <code>.epub</code>, saved web pages, subtitles <code>.srt</code>, emails <code>.eml</code></td></tr></tbody></table></div>
+<p>Headings, lists, tables and footnotes are kept. Hidden slides, sheets and rows are left out, and the tool tells you when that happens.</p>
+<h2 id="search">Search</h2>
+<ul>
+<li>Type the way you would in a chat: <code>pnom pen</code>, <code>siem reap</code>, or Khmer.</li>
+<li>Put commas between words to look for several: <code>phnom penh, kampot</code>.</li>
+<li>Move the <b>Tolerance</b> slider right for looser spellings, or left for stricter ones.</li>
+<li>Matches are marked in the text while you read. <kbd>Enter</kbd> goes to the next one and <kbd>Shift</kbd> <kbd>Enter</kbd> to the one before.</li>
+<li>Use <b>Add more</b> to open several texts. A search looks in all of them, and shows how many matches each one has.</li>
+</ul>
+<h2 id="cant">What it can't open</h2>
+<ul>
+<li><b>PDFs.</b> Many hold damaged Khmer text. <a href="https://khpdf.puthcambo.dev">khpdf</a> can turn many of them into clean text, which you can then paste.</li>
+<li><b>Photos and scans.</b> There is no text in them to search.</li>
+<li><b>Old Office files</b> such as <code>.doc</code> and <code>.xls</code>. Save them as <code>.docx</code> or <code>.xlsx</code> first.</li>
+<li><b>Files locked with a password</b>, and copy-protected e-books.</li>
+<li><b>Some web pages:</b> those that need a login, or that block automatic visits. Copy the text and paste it instead.</li>
+</ul>
+<h2 id="privacy">Privacy</h2>
+<p>Files and pasted text are read and searched on your device. They are not uploaded. When you import a web link, its address goes to a small server that fetches the page and hands it back.</p>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>
