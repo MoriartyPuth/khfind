@@ -463,6 +463,7 @@ function findInPrepared(original: string, query: string, threshold: number, spel
  * `text` so you can highlight them. Works on any length of text: a name, a sentence,
  * a page or a whole document. Matches never cross a sentence break (។ ? ! . or a new line).
  * Put a comma between queries to look for several at once: `'phnom penh, siem reap'`.
+ * A query longer than a long sentence (240 letters of sound) is found by its spelling only.
  *
  * @example
  * findMatches('ខ្ញុំចង់ទៅភ្នំពេញ។', 'pnom pen')
