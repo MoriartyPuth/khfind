@@ -72,9 +72,9 @@ for (const file of readdirSync(site, { recursive: true }).filter((f) => f.endsWi
 // Version the local CSS and JS links, so a new page never runs with old cached files.
 for (const file of readdirSync(site, { recursive: true }).filter((f) => f.endsWith('.html') && !f.startsWith('demo'))) {
   const page = join(site, file);
-  writeFileSync(page, readFileSync(page, 'utf8').replace(/\b(href|src)="(?!https?:)([^"?#]+\.(?:css|js))"/g, (_, attr, link) => {
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/(<[a-z][^<>]*\b(?:href|src)=")(?!https?:)([^"?#]+\.(?:css|js))"/g, (_, before, link) => {
     const hash = createHash('sha256').update(readFileSync(join(dirname(page), link))).digest('hex').slice(0, 8);
-    return `${attr}="${link}?v=${hash}"`;
+    return `${before}${link}?v=${hash}"`;
   }));
 }
 console.log('Built site/');

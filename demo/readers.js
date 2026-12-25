@@ -809,7 +809,11 @@ function showNumber(raw, code, from1904 = false) {
   if (raw === '' || !Number.isFinite(value)) return raw;
   const plain = String(Number(value.toPrecision(15)));
   if (!code || /^(general|@)$/i.test(code)) return plain;
-  const sections = code.match(/(?:"[^"]*"|\\.|\[[^\]]*\]|[^;])+|(?<=;)(?=;|$)/g) ?? [code];
+  const sections = [''];
+  for (const piece of code.match(/(?:"[^"]*"|\\.|\[[^\]]*\]|[^;])+|;/g) ?? []) {
+    if (piece === ';') sections.push(''); else sections[sections.length - 1] += piece;
+  }
+  if (!sections[0] && sections.length > 1) sections.shift();
   const at = value < 0 && sections.length > 1 ? 1 : value === 0 && sections.length > 2 ? 2 : 0;
   const khmer = /-[0-9a-f]*453\]/i.test(sections[at]);
   // Pieces of the format: { lit } is text to copy, { f } means something.
@@ -1362,7 +1366,7 @@ function emailText(head, body) {
   if (type.startsWith('multipart/') && boundary) {
     const parts = [];
     let part = null;
-    for (const line of body.split(/(?<=\n)/)) {
+    for (const line of body.match(/[^\n]*\n|[^\n]+/g) ?? []) {
       const mark = line.trimEnd();
       if (mark === `--${boundary}` || mark === `--${boundary}--`) {
         if (part !== null) parts.push(part);

@@ -2,10 +2,10 @@
   "manifest_version": 3,
   "name": "khfind: search Khmer by sound",
   "short_name": "khfind",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find Khmer words on any page by how they sound. Type pnom pen and find ភ្នំពេញ, however it was spelled.",
   "homepage_url": "https://khfind.puthcambo.dev",
-  "minimum_chrome_version": "114",
+  "minimum_chrome_version": "123",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "action": {
     "default_title": "Search this page by sound",
@@ -15,5 +15,6 @@
     "_execute_action": { "suggested_key": { "default": "Alt+Shift+K" } }
   },
   "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["activeTab", "scripting"]
+  "permissions": ["activeTab", "scripting"],
+  "web_accessible_resources": [{ "resources": ["bar.html"], "matches": ["<all_urls>"], "use_dynamic_url": true }]
 }
