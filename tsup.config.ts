@@ -29,6 +29,6 @@ export default defineConfig([{
   outDir: 'site-search/build',
   format: ['iife'],
   minify: true,
-  target: 'es2022',
+  target: 'es2020', // older phones
   outExtension: () => ({ js: '.js' }),
 }]);

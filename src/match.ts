@@ -240,6 +240,12 @@ function editDistance(a: string, b: string): number {
   return prev[b.length]!;
 }
 
+/**
+ * Longest query compared by sound, in letters of its sound: a long sentence. The work grows
+ * steeply with the length, so for anything longer only the same spelling is found.
+ */
+const MAX_SOUND_LENGTH = 240;
+
 const KHMER_LETTERS = /[\u1780-\u17DD]/g;
 
 function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, threshold: number): Candidate[] {
@@ -254,7 +260,7 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
       out.push({ start: at, end: at + q.norm.length, score: 0 });
     }
   }
-  if (!qPh) return out;
+  if (!qPh || qPh.length > MAX_SOUND_LENGTH) return out;
 
   // Short queries carry little evidence, so they need a closer match.
   const limit = threshold * Math.min(1, Math.max(0.6, qPh.length / 6));
@@ -274,6 +280,7 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
   const SPLIT_PENALTY = 0.045;
   // The same sounds come up again and again in a text, so each is scored once per query.
   const scores = new Map<string, number>();
+  const spellings = new Map<string, number>();
   const consider = (rawPh: string, mask: number, start: number, end: number, splits = 0): void => {
     if (rawPh.length < minLen || rawPh.length > maxLen) return;
     if (minShared > 0 && popcount32(mask & q.mask) < minShared) return;
@@ -289,7 +296,14 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
     if (score > limit) return;
     if (khmerQuery) {
       const written = (norm.slice(start, end).match(KHMER_LETTERS) ?? []).join('');
-      const spelling = editDistance(qKhmer, written) / Math.max(qKhmer.length, written.length);
+      let spelling = spellings.get(written);
+      if (spelling === undefined) {
+        const longer = Math.max(qKhmer.length, written.length);
+        // Their lengths alone can already be too far apart.
+        spelling = Math.abs(qKhmer.length - written.length) / longer;
+        if (spelling <= 0.34) spelling = editDistance(qKhmer, written) / longer;
+        spellings.set(written, spelling);
+      }
       if (spelling > 0.34) return;
       score = (score + spelling) / 2;
     }
@@ -302,7 +316,9 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
   const isHopeless = (prefix: string): boolean => {
     let h = hopeless.get(prefix);
     if (h === undefined) {
-      h = soundPrefixCost(qTokens, single(prefix)) > mostCost;
+      // A long query could afford a bad start, but a real match goes wrong only here and there.
+      const soFar = 300 + prefix.length * 100 * Math.max(0.3, limit * 2);
+      h = soundPrefixCost(qTokens, single(prefix)) > Math.min(mostCost, soFar);
       hopeless.set(prefix, h);
     }
     return h;
@@ -316,6 +332,7 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
     let altPh = '';
     let altMask = 0;
     let usesAlt = false;
+    let checkAt = 0; // a long stretch that fits so far is not checked again at every syllable
     for (let u: Unit | undefined = first; u && u.sentence === first.sentence; u = units[u.next]) {
       for (const f of u.finals) {
         consider(ph + f.phonetic, mask | f.mask, first.start, f.end, splits);
@@ -328,7 +345,10 @@ function collectCandidates(norm: string, units: Unit[], q: PreparedQuery, thresh
       if (u.alt) consider(altPh, altMask, first.start, u.alt.end, splits);
       ph += u.inner.phonetic;
       mask |= u.inner.mask;
-      if (ph.length > maxLen || (isHopeless(ph) && (!usesAlt || isHopeless(altPh)))) break;
+      if (ph.length > maxLen) break;
+      if (ph.length < checkAt) continue;
+      if (isHopeless(ph) && (!usesAlt || isHopeless(altPh))) break;
+      if (ph.length > 40) checkAt = ph.length * 1.25;
     }
   }
   return out;
@@ -400,7 +420,11 @@ function prepareText(original: string): PreparedText {
  * bars and new lines, but not inside a number such as 1,500.
  */
 function splitQuery(query: string): string[] {
-  const parts = query.split(/(?<![0-9០-៩]),|,(?![0-9០-៩])|[;|\n\r，、；]/).map((p) => p.trim());
+  // Without lookbehind, which stops the whole script on iPhones before iOS 16.4.
+  const parts = query
+    .replace(/([0-9០-៩]),(?=[0-9០-៩])/g, '$1\0')
+    .split(/[,;|\n\r，、；]/)
+    .map((p) => p.replace(/\0/g, ',').trim());
   return [...new Set(parts)].filter((p) => /[\p{L}\p{N}]/u.test(p));
 }
 

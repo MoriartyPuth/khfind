@@ -22,8 +22,8 @@
 <p>Try it: <code>angkor wat</code>, <code>bokor</code> or <code>om touk</code>. The results are pages on Khmer Wikipedia.</p>
 <p><khfind-search src="pages.json" placeholder="Search 17 pages by sound"></khfind-search></p>
 <h2 id="site">Search your whole site</h2>
-<p>Put this where the box should be:</p>
-<div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="html">&lt;script src="https://khfind.puthcambo.dev/khfind-search.js" defer&gt;&lt;/script&gt;
+<p><a href="../../khfind-search.js" download>Download the script</a> and put it on your site. Then put this where the box should be:</p>
+<div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="html">&lt;script src="/khfind-search.js" defer&gt;&lt;/script&gt;
 &lt;khfind-search src="/search.json"&gt;&lt;/khfind-search&gt;</pre></div>
 <p><code>search.json</code> is a list of your pages that you put on your site. <code>text</code> is optional: a short summary works best.</p>
 <div class="code"><div class="bar"><span>search.json</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="json">[
@@ -77,9 +77,9 @@
 <h2 id="know">Good to know</h2>
 <ul>
 <li>The search runs in the reader's browser. What they type is not sent anywhere.</li>
-<li>The script is 41 KB, about 15 KB to download. The list of pages loads when someone clicks the box.</li>
+<li>The script is 43 KB, about 15 KB to download. The list of pages loads when someone clicks the box.</li>
 <li>With 1,000 news articles, results took about half a second on the Mac used for testing. For many thousands of pages, use a search server.</li>
-<li>To keep your own copy, <a href="../../khfind-search.js" download>download the script</a> and put it on your site. It will not change when khfind does.</li>
+<li>Your copy does not change when khfind does. Download it again to update. You can also load it straight from <code>https://khfind.puthcambo.dev/khfind-search.js</code>, but then your site runs whatever that address serves.</li>
 <li>If <code>search.json</code> is on another website, that site has to allow it (CORS).</li>
 </ul>
 

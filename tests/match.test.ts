@@ -129,6 +129,25 @@ describe('searchDocuments', () => {
   });
 });
 
+describe('very long queries', () => {
+  const headline = 'សម្តេចធិបតីអញ្ជើញសម្ពោធដាក់ឱ្យប្រើប្រាស់ផ្លូវជាតិលេខ៥ ពីរាជធានីភ្នំពេញទៅខេត្តបន្ទាយមានជ័យ';
+  const text = `${headline}\nខេត្តសៀមរាប\n`.repeat(100);
+
+  it('finds a whole headline', () => {
+    expect(findMatches(text, headline)).toHaveLength(100);
+  });
+
+  it('finds pasted text of any length by its spelling, without hanging', () => {
+    const oneLine = text.replace(/\n/g, ' ');
+    const page = oneLine.slice(0, 4000).trim();
+    const started = performance.now();
+    expect(findMatches(oneLine, page)[0]).toMatchObject({ start: 0, end: page.length, score: 0 });
+    findMatches(text, 'ក'.repeat(200));
+    findMatches(text, 'phnom penh '.repeat(500));
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+});
+
 describe('pasted paragraphs', () => {
   const Z = '\u200B';
   // Facebook-style text: words separated by zero-width spaces.

@@ -36,6 +36,10 @@
         --o: light-dark(#c8102e, #ff6b7d);
         --on-accent: light-dark(#ffffff, #1a0b0e);
       }
+      /* Browsers from before 2024 don't know light-dark(). */
+      @supports not (color: light-dark(#000, #fff)) {
+        :root { --bg: #fbfaf7; --ink: #16181d; --muted: #5f6573; --line: #e4e1da; --soft: #f3f1ec; --accent: #b3192d; --mark-bg: #f7dfe2; --mark-ink: #8f1223; --warn-bg: #fff4e0; --warn-ink: #7a4a00; --a: #032ea1; --o: #c8102e; --on-accent: #ffffff; }
+      }
       :root[data-theme='light'] { color-scheme: light; }
       :root[data-theme='dark'] { color-scheme: dark; }
       * { box-sizing: border-box; min-width: 0; }
@@ -302,7 +306,7 @@
           <div class="card search">
             <div class="searchrow">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search the text" placeholder="Type a word: pnom pen, siem reap…" />
+              <input id="q" type="search" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search the text" placeholder="Type a word: pnom pen, siem reap…" />
               <output id="nth" for="q"></output>
               <button class="step" id="prev" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
               <button class="step" id="next" type="button" aria-label="Next match" title="Next match (Enter)">↓</button>

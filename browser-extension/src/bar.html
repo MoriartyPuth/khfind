@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>khfind</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; padding: 6px; background: light-dark(#fbfaf7, #121419); color: light-dark(#16181d, #e6e6e1); font: 15px/1.5 system-ui, 'Khmer Sangam MN', 'Leelawadee UI', sans-serif; }
+      .row { display: flex; align-items: center; gap: 4px; }
+      input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 6px 8px; background: none; color: inherit; font: inherit; font-size: 16px; }
+      output { color: light-dark(#5f6573, #a0a5b0); font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; padding: 0 4px; }
+      button { width: 30px; height: 30px; flex: none; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+      button:hover:enabled { background: light-dark(#f3f1ec, #1d2129); }
+      button:focus-visible { outline: 2px solid light-dark(#b3192d, #ff6b7d); }
+      button:disabled { opacity: .35; cursor: default; }
+      p { margin: 2px 8px 4px; color: light-dark(#5f6573, #a0a5b0); font-size: 13px; overflow-wrap: anywhere; }
+      p:empty { display: none; }
+    </style>
+  </head>
+  <body>
+    <div role="search" aria-label="Search this page by sound">
+      <div class="row">
+        <input type="text" maxlength="200" placeholder="pnom pen, siem reap…" aria-label="Search this page by sound" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <output aria-live="polite"></output>
+        <button type="button" data-do="previous" aria-label="Previous match" title="Previous match (Shift+Enter)" disabled>↑</button>
+        <button type="button" data-do="next" aria-label="Next match" title="Next match (Enter)" disabled>↓</button>
+        <button type="button" data-do="close" aria-label="Close" title="Close (Esc)">✕</button>
+      </div>
+      <p role="status"></p>
+    </div>
+    <script src="bar.js"></script>
+  </body>
+</html>

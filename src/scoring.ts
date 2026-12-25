@@ -282,7 +282,8 @@ export const soundWeight = (tokens: readonly number[]): number => tokens.reduce(
  */
 export function soundPrefixCost(qa: readonly number[], prefix: string): number {
   const tb = soundTokens(prefix, scratchTokens);
-  const m = qa.length;
+  // Reaching further into the query than this would leave out too many of its sounds to matter.
+  const m = Math.min(qa.length, tb.length * 2 + 12);
   if (rowPrev.length < m + 1) {
     rowPrev = new Float64Array((m + 1) * 2);
     rowCur = new Float64Array((m + 1) * 2);

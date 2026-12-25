@@ -73,6 +73,17 @@ describe('website search box', () => {
     expect(box().querySelector<HTMLElement>('.panel')!.hidden).toBe(true);
   });
 
+  it('opens what was typed last when Enter is pressed before its results are there', async () => {
+    type('pnom pen');
+    await vi.waitFor(() => expect(results()).toHaveLength(2));
+    const opened: string[] = [];
+    box().addEventListener('click', (e) => { e.preventDefault(); opened.push((e.target as HTMLAnchorElement).pathname); });
+    type('siem reap');
+    key('Enter');
+    expect(opened).toEqual([]);
+    await vi.waitFor(() => expect(opened).toEqual(['/siem-reap']));
+  });
+
   it('says so when nothing is found or the list cannot be read, and tries again', async () => {
     document.documentElement.lang = 'km';
     document.body.innerHTML = '<khfind-search src="/search.json"></khfind-search>';
@@ -95,6 +106,13 @@ describe('website search box', () => {
     type('');
     await vi.waitFor(() => expect(visible()).toHaveLength(3));
     expect(document.querySelectorAll<HTMLElement>('#list li')[1]!.style.display).toBe('flex');
+  });
+
+  it('keeps every item that only sounds similar, and says that it does', async () => {
+    document.body.innerHTML = `<khfind-search for="#list"></khfind-search><ul id="list">${'<li>មន្ទីរពេទ្យ</li>'.repeat(20)}<li>តាកែវ</li></ul>`;
+    type('montip');
+    await vi.waitFor(() => expect(visible()).toHaveLength(20));
+    expect(box().querySelector('.line')!.textContent).toBe('No close match. These sound similar:');
   });
 
   it('finds the examples on its docs page', async () => {
