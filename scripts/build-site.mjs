@@ -37,6 +37,9 @@ cpSync(lib, join(out, 'khfind.js'));
 cpSync(join(root, 'demo', 'readers.js'), join(out, 'readers.js'));
 for (const folder of ['vendor', 'fonts']) cpSync(join(root, 'demo', folder), join(out, folder), { recursive: true });
 
+// The search box for other people's websites.
+cpSync(join(root, 'site-search', 'build', 'khfind-search.js'), join(site, 'khfind-search.js'));
+
 // The browser extension, as a zip people can download.
 await import('./extension.mjs');
 const extension = join(site, 'khfind-extension');

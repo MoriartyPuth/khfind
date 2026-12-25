@@ -9,3 +9,4 @@ site/
 .eval-cache/
 word-addin/build/
 browser-extension/build/
+site-search/build/

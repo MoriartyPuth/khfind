@@ -31,6 +31,7 @@ window.SITE = {
       { title: 'Search documents', href: 'docs/documents/' },
       { title: 'Names and spellings', href: 'docs/names/' },
       { title: 'Khmer toolkit', href: 'docs/toolkit/' },
+      { title: 'Website search box', href: 'docs/website/' },
       { title: 'Browser extension', href: 'docs/extension/' },
       { title: 'Word add-in', href: 'docs/word/' },
     ] },

@@ -42,7 +42,7 @@ describe('showcase site', () => {
     const links = [...doc.querySelectorAll('[href], [src]')].map((el) => el.getAttribute('href') ?? el.getAttribute('src')!);
     for (const link of links.filter((l) => !/^https?:/.test(l))) {
       const { pathname, hash } = new URL(link, `http://x/${path}`);
-      if (pathname.startsWith('/demo/') || ['/khfind-extension.zip', '/khfind-word.xml'].includes(pathname)) continue; // added by scripts/build-site.mjs
+      if (pathname.startsWith('/demo/') || ['/khfind-search.js', '/khfind-extension.zip', '/khfind-word.xml'].includes(pathname)) continue; // added by scripts/build-site.mjs
       const target = pathname.slice(1) + (pathname.endsWith('/') ? 'index.html' : '');
       expect(existsSync(ROOT + target), `${path} -> ${link}`).toBe(true);
       if (hash) expect(parse(target).querySelector(hash), `${path} -> ${link}`).not.toBeNull();
