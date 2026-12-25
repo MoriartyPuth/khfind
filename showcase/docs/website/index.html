@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website search box · khfind</title>
+<meta name="description" content="Add a search box to your own website that finds Khmer by sound, with one script and one tag.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Khmer:wght@400;600&family=Noto+Serif+Khmer:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../site.config.js"></script>
+<script src="../../assets/boot.js"></script>
+<script src="../../khfind-search.js" defer></script>
+</head>
+<body data-root="../../" data-page="docs/website/">
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="Docs pages"></aside>
+<main class="prose">
+<h1>Website search box</h1>
+<p class="lead">Add a search box to your own website, so readers can find a page by how its Khmer title sounds. It takes one script and one tag.</p>
+<p>Try it: <code>angkor wat</code>, <code>bokor</code> or <code>om touk</code>. The results are pages on Khmer Wikipedia.</p>
+<p><khfind-search src="pages.json" placeholder="Search 17 pages by sound"></khfind-search></p>
+<h2 id="site">Search your whole site</h2>
+<p>Put this where the box should be:</p>
+<div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="html">&lt;script src="https://khfind.puthcambo.dev/khfind-search.js" defer&gt;&lt;/script&gt;
+&lt;khfind-search src="/search.json"&gt;&lt;/khfind-search&gt;</pre></div>
+<p><code>search.json</code> is a list of your pages that you put on your site. <code>text</code> is optional: a short summary works best.</p>
+<div class="code"><div class="bar"><span>search.json</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="json">[
+  { "title": "ភ្នំពេញ", "url": "/phnom-penh", "text": "រាជធានីនៃព្រះរាជាណាចក្រកម្ពុជា" },
+  { "title": "ខេត្តសៀមរាប", "url": "/siem-reap" }
+]</pre></div>
+<h2 id="wordpress">WordPress</h2>
+<p>Most WordPress sites already publish such a list, so there is no file to make. This searches the newest 100 posts:</p>
+<div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="html">&lt;khfind-search src="/wp-json/wp/v2/posts?per_page=100&amp;amp;_fields=title,link,excerpt"&gt;&lt;/khfind-search&gt;</pre></div>
+<p>For more posts, add a second address after a space, ending in <code>&amp;page=2</code>.</p>
+<h2 id="list">Filter a list on the page</h2>
+<p>For products, names or anything already on the page, use <code>for</code> with a CSS selector of the list. Items that don't match are hidden while someone searches.</p>
+<div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="html">&lt;khfind-search for="#provinces"&gt;&lt;/khfind-search&gt;
+&lt;ul id="provinces"&gt;
+  &lt;li&gt;កំពត&lt;/li&gt;
+  &lt;li&gt;តាកែវ&lt;/li&gt;
+&lt;/ul&gt;</pre></div>
+<p>The 25 provinces, counting the capital. Try <code>takeo</code> or <code>kampong</code>:</p>
+<khfind-search for="#all-provinces" placeholder="Find a province"></khfind-search>
+<ul id="all-provinces" lang="km">
+<li>បន្ទាយមានជ័យ</li>
+<li>បាត់ដំបង</li>
+<li>កំពង់ចាម</li>
+<li>កំពង់ឆ្នាំង</li>
+<li>កំពង់ស្ពឺ</li>
+<li>កំពង់ធំ</li>
+<li>កំពត</li>
+<li>កណ្តាល</li>
+<li>កោះកុង</li>
+<li>ក្រចេះ</li>
+<li>មណ្ឌលគិរី</li>
+<li>ភ្នំពេញ</li>
+<li>ព្រះវិហារ</li>
+<li>ព្រៃវែង</li>
+<li>ពោធិ៍សាត់</li>
+<li>រតនគិរី</li>
+<li>សៀមរាប</li>
+<li>ព្រះសីហនុ</li>
+<li>ស្ទឹងត្រែង</li>
+<li>ស្វាយរៀង</li>
+<li>តាកែវ</li>
+<li>ឧត្តរមានជ័យ</li>
+<li>កែប</li>
+<li>ប៉ៃលិន</li>
+<li>ត្បូងឃ្មុំ</li>
+</ul>
+<h2 id="look">Make it look like your site</h2>
+<p>The box uses your site's font. Its words are in Khmer when the page is marked <code>lang="km"</code>, and in English otherwise. You can change the colour and the text inside:</p>
+<div class="code"><div class="bar"><span>HTML</span><button class="copy" type="button">Copy</button></div><pre data-example data-lang="html">&lt;style&gt;khfind-search { --khfind-accent: #0a7d4f; }&lt;/style&gt;
+&lt;khfind-search src="/search.json" placeholder="ស្វែងរក"&gt;&lt;/khfind-search&gt;</pre></div>
+<h2 id="know">Good to know</h2>
+<ul>
+<li>The search runs in the reader's browser. What they type is not sent anywhere.</li>
+<li>The script is 41 KB, about 15 KB to download. The list of pages loads when someone clicks the box.</li>
+<li>With 1,000 news articles, results took about half a second on the Mac used for testing. For many thousands of pages, use a search server.</li>
+<li>To keep your own copy, <a href="../../khfind-search.js" download>download the script</a> and put it on your site. It will not change when khfind does.</li>
+<li>If <code>search.json</code> is on another website, that site has to allow it (CORS).</li>
+</ul>
+
+<nav id="pager" aria-label="Previous and next page"></nav>
+</main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>

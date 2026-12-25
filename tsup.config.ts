@@ -1,6 +1,6 @@
 import { defineConfig } from 'tsup';
 
-export default defineConfig({
+export default defineConfig([{
   entry: [
     'src/index.ts',
     'src/search.ts',
@@ -23,4 +23,12 @@ export default defineConfig({
       js: format === 'cjs' ? '.cjs' : '.js',
     };
   },
-});
+}, {
+  // The search box for websites: one file for a <script> tag, with the library inside.
+  entry: ['site-search/khfind-search.js'],
+  outDir: 'site-search/build',
+  format: ['iife'],
+  minify: true,
+  target: 'es2022',
+  outExtension: () => ({ js: '.js' }),
+}]);
